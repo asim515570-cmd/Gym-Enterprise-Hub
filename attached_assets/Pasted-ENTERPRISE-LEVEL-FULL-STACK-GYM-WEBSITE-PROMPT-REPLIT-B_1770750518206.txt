@@ -1,0 +1,239 @@
+ENTERPRISE-LEVEL FULL-STACK GYM WEBSITE PROMPT (REPLIT)
+
+Build a complete, production-ready gym website with frontend + backend.
+
+This must be a real business system, not a demo.
+All features must work end-to-end.
+
+GOAL
+
+Online gym presence
+
+Member registration
+
+Admin control
+
+Payments ready
+
+Secure system
+
+Clean structure
+
+TECH STACK (PROFESSIONAL)
+Frontend
+
+HTML5
+
+CSS3
+
+JavaScript
+
+Bootstrap (for speed & responsive design)
+
+Backend
+
+Node.js
+
+Express.js
+
+Database
+
+MongoDB (Mongoose)
+
+Auth & Security
+
+JWT authentication
+
+Password hashing (bcrypt)
+
+Role based access (Admin / Member)
+
+PROJECT STRUCTURE
+/gym-system
+ ├── frontend/
+ │    ├── index.html
+ │    ├── about.html
+ │    ├── services.html
+ │    ├── pricing.html
+ │    ├── schedule.html
+ │    ├── login.html
+ │    ├── register.html
+ │    ├── dashboard.html
+ │    ├── assets/
+ │         ├── css/
+ │         ├── js/
+ │         ├── images/
+ │
+ ├── backend/
+ │    ├── server.js
+ │    ├── config/
+ │    │     └── db.js
+ │    ├── models/
+ │    │     ├── User.js
+ │    │     ├── Membership.js
+ │    │     ├── Trainer.js
+ │    ├── routes/
+ │    │     ├── auth.js
+ │    │     ├── users.js
+ │    │     ├── admin.js
+ │    ├── middleware/
+ │    │     └── authMiddleware.js
+ │
+ ├── .env
+ ├── package.json
+
+FRONTEND FEATURES (ALL WORKING)
+Public Pages
+
+Home (hero, CTA, programs)
+
+About gym
+
+Services
+
+Trainers
+
+Pricing plans
+
+Class schedule
+
+Gallery
+
+Contact form (connected to backend)
+
+User Pages
+
+Register account
+
+Login
+
+Member dashboard
+
+Profile update
+
+Membership status
+
+Payment history
+
+BACKEND FEATURES (CORE)
+Authentication
+
+Signup
+
+Login
+
+Logout
+
+JWT token
+
+Password encryption
+
+Member System
+
+Create account
+
+Update profile
+
+View membership
+
+Track join date
+
+Active / expired status
+
+Admin Panel
+
+Admin login
+
+Dashboard stats
+
+Add / edit / delete:
+
+Members
+
+Trainers
+
+Membership plans
+
+View contact messages
+
+Block / activate users
+
+Payments (Ready)
+
+Stripe or Razorpay integration (test mode)
+
+Store payment records
+
+Membership activation after payment
+
+DATABASE MODELS
+User
+
+Name
+
+Email
+
+Phone
+
+Password (hashed)
+
+Role (admin / member)
+
+Join date
+
+Membership
+
+Plan name
+
+Price
+
+Duration
+
+Benefits
+
+User ID
+
+Trainer
+
+Name
+
+Experience
+
+Specialty
+
+Image
+
+SECURITY & QUALITY
+
+Input validation
+
+Protected routes
+
+Admin-only access
+
+Error handling
+
+Clean code
+
+Comments everywhere
+
+DESIGN RULES
+
+Dark gym theme
+
+Strong bold fonts
+
+Red or orange accent
+
+Clean spacing
+
+Mobile first
+
+FINAL NOTE
+
+Build this like a real gym software,
+ready to sell, ready to scale, ready to deploy.
+
+No fake data.
+No broken links.
+No missing pages.
