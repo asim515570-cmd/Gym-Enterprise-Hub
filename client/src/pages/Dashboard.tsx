@@ -1,37 +1,62 @@
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Activity, Calendar, CreditCard, User, LogOut, Calculator } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/lib/auth";
 
 export default function Dashboard() {
+  const { user, isLoading, logout } = useAuth();
+  const [, setLocation] = useLocation();
   const [weight, setWeight] = useState("");
   const [height, setHeight] = useState("");
   const [bmi, setBmi] = useState<number | null>(null);
 
+  useEffect(() => {
+    if (!isLoading && !user) {
+      setLocation("/login");
+    }
+  }, [user, isLoading, setLocation]);
+
   const calculateBMI = () => {
     if (weight && height) {
       const w = parseFloat(weight);
-      const h = parseFloat(height) / 100; // cm to m
+      const h = parseFloat(height) / 100;
       if (h > 0) {
         setBmi(w / (h * h));
       }
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="pt-20 min-h-screen bg-zinc-950">
+        <div className="container mx-auto px-4 py-8">
+          <div className="h-10 w-64 animate-pulse bg-zinc-800 mb-8" />
+          <div className="grid md:grid-cols-3 gap-6 mb-8">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-32 animate-pulse bg-zinc-800" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
   return (
     <div className="pt-20 min-h-screen bg-zinc-950">
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-heading font-bold text-white">WELCOME, JOHN</h1>
+            <h1 className="text-3xl font-heading font-bold text-white">WELCOME, {user.name.toUpperCase()}</h1>
             <p className="text-muted-foreground">Here's your activity overview for this week.</p>
           </div>
-          <Link href="/">
-            <Button variant="outline" className="gap-2">
-              <LogOut className="h-4 w-4" /> Sign Out
-            </Button>
-          </Link>
+          <Button variant="outline" className="gap-2" onClick={() => logout()}>
+            <LogOut className="h-4 w-4" /> Sign Out
+          </Button>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6 mb-8">
@@ -109,7 +134,6 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* BMI Calculator */}
           <div className="bg-zinc-900 p-6 border border-white/5">
             <h3 className="font-heading font-bold text-white text-xl mb-6 flex items-center gap-2">
               <Calculator className="h-5 w-5 text-primary" />

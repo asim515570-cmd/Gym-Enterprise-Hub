@@ -1,11 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Dumbbell } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { useState } from "react";
 
 const formSchema = z.object({
   name: z.string().min(2),
@@ -18,7 +20,8 @@ const formSchema = z.object({
 });
 
 export default function Register() {
-  const [, setLocation] = useLocation();
+  const { register } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -29,14 +32,18 @@ export default function Register() {
     },
   });
 
-  function onSubmit() {
-    // Mock register
-    setLocation("/dashboard");
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
+    try {
+      await register(values.name, values.email, values.password);
+    } catch {
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <div className="min-h-screen flex">
-      {/* Image Side */}
       <div className="hidden lg:flex w-1/2 bg-black relative items-center justify-center overflow-hidden">
         <div className="absolute inset-0 bg-[url('/images/class-group.jpg')] bg-cover bg-center opacity-40" />
         <div className="relative z-10 text-center p-12">
@@ -47,7 +54,6 @@ export default function Register() {
         </div>
       </div>
 
-      {/* Form Side */}
       <div className="w-full lg:w-1/2 bg-zinc-950 flex items-center justify-center p-8">
         <div className="max-w-md w-full">
           <div className="mb-10 text-center lg:text-left">
@@ -119,8 +125,8 @@ export default function Register() {
                   )}
                 />
               </div>
-              <Button type="submit" className="w-full h-12 uppercase font-bold tracking-wider text-lg mt-4">
-                Join Now
+              <Button type="submit" className="w-full h-12 uppercase font-bold tracking-wider text-lg mt-4" disabled={isSubmitting}>
+                {isSubmitting ? "Creating Account..." : "Join Now"}
               </Button>
             </form>
           </Form>

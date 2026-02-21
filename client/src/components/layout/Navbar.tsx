@@ -3,10 +3,12 @@ import { Dumbbell, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useAuth } from "@/lib/auth";
 
 export default function Navbar() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const { user, logout } = useAuth();
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -31,7 +33,6 @@ export default function Navbar() {
           </a>
         </Link>
 
-        {/* Desktop Nav */}
         <div className="hidden md:flex items-center gap-8">
           <div className="flex gap-6">
             {navLinks.map((link) => (
@@ -45,20 +46,34 @@ export default function Navbar() {
             ))}
           </div>
           <div className="flex gap-4">
-             <Link href="/login">
-              <Button variant="ghost" size="sm" className="uppercase font-bold tracking-wider">
-                Login
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm" className="uppercase font-bold tracking-wider">
-                Join Now
-              </Button>
-            </Link>
+            {user ? (
+              <>
+                <Link href="/dashboard">
+                  <Button variant="ghost" size="sm" className="uppercase font-bold tracking-wider">
+                    Dashboard
+                  </Button>
+                </Link>
+                <Button size="sm" className="uppercase font-bold tracking-wider" onClick={() => logout()}>
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link href="/login">
+                  <Button variant="ghost" size="sm" className="uppercase font-bold tracking-wider">
+                    Login
+                  </Button>
+                </Link>
+                <Link href="/register">
+                  <Button size="sm" className="uppercase font-bold tracking-wider">
+                    Join Now
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Mobile Nav */}
         <div className="md:hidden">
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
@@ -83,16 +98,31 @@ export default function Navbar() {
                   ))}
                 </div>
                 <div className="flex flex-col gap-4 mt-4 border-t border-white/10 pt-8">
-                  <Link href="/login">
-                    <Button variant="outline" className="w-full uppercase font-bold tracking-wider" onClick={() => setIsOpen(false)}>
-                      Login
-                    </Button>
-                  </Link>
-                  <Link href="/register">
-                    <Button className="w-full uppercase font-bold tracking-wider" onClick={() => setIsOpen(false)}>
-                      Join Now
-                    </Button>
-                  </Link>
+                  {user ? (
+                    <>
+                      <Link href="/dashboard">
+                        <Button variant="outline" className="w-full uppercase font-bold tracking-wider" onClick={() => setIsOpen(false)}>
+                          Dashboard
+                        </Button>
+                      </Link>
+                      <Button className="w-full uppercase font-bold tracking-wider" onClick={() => { logout(); setIsOpen(false); }}>
+                        Sign Out
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Link href="/login">
+                        <Button variant="outline" className="w-full uppercase font-bold tracking-wider" onClick={() => setIsOpen(false)}>
+                          Login
+                        </Button>
+                      </Link>
+                      <Link href="/register">
+                        <Button className="w-full uppercase font-bold tracking-wider" onClick={() => setIsOpen(false)}>
+                          Join Now
+                        </Button>
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             </SheetContent>

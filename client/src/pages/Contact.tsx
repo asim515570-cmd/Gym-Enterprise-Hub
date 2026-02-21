@@ -7,10 +7,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Phone, Mail, Clock } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email"),
+  subject: z.string().optional(),
   message: z.string().min(10, "Message must be at least 10 characters"),
 });
 
@@ -21,16 +23,40 @@ export default function Contact() {
     defaultValues: {
       name: "",
       email: "",
+      subject: "",
       message: "",
     },
   });
 
+  const contactMutation = useMutation({
+    mutationFn: (values: z.infer<typeof formSchema>) =>
+      fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(values),
+      }).then(r => {
+        if (!r.ok) throw new Error("Failed to send message");
+        return r.json();
+      }),
+    onSuccess: () => {
+      toast({
+        title: "Message Sent",
+        description: "We'll get back to you within 24 hours.",
+      });
+      form.reset();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to send message. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   function onSubmit(values: z.infer<typeof formSchema>) {
-    toast({
-      title: "Message Sent",
-      description: "We'll get back to you within 24 hours.",
-    });
-    form.reset();
+    contactMutation.mutate(values);
   }
 
   return (
@@ -46,7 +72,6 @@ export default function Contact() {
 
       <div className="container mx-auto px-4 py-24">
         <div className="grid md:grid-cols-2 gap-16">
-          {/* Info Side */}
           <div>
             <h2 className="text-3xl font-heading font-bold text-white mb-8">GET IN TOUCH</h2>
             <div className="space-y-8">
@@ -95,7 +120,6 @@ export default function Contact() {
             </div>
           </div>
 
-          {/* Form Side */}
           <div className="bg-zinc-900 p-8 border border-white/5">
             <h2 className="text-2xl font-heading font-bold text-white mb-6">SEND A MESSAGE</h2>
             <Form {...form}>
@@ -139,8 +163,8 @@ export default function Contact() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full h-12 uppercase font-bold tracking-wider text-lg">
-                  Send Message
+                <Button type="submit" className="w-full h-12 uppercase font-bold tracking-wider text-lg" disabled={contactMutation.isPending}>
+                  {contactMutation.isPending ? "Sending..." : "Send Message"}
                 </Button>
               </form>
             </Form>
