@@ -4,6 +4,16 @@
 Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
+- 2026-02-21: Added email notification system for payment verification
+  - Nodemailer with Outlook SMTP (smtp.office365.com, port 587)
+  - Branded HTML email templates matching Elite Power Gym design
+  - Payment submitted → admin email notification
+  - Payment approved → user email with membership dates
+  - Payment rejected → user email with reason + resubmit link
+  - notificationLogs table for tracking all sent emails
+  - Rate limiting: 10 emails per user per hour
+  - Fallback admin email via ADMIN_EMAIL env var
+  - phoneNumber + emailVerified fields added to users
 - 2026-02-21: Implemented manual payment verification system (EasyPaisa/JazzCash/SadaPay)
   - New manualPayments table for tracking payment submissions
   - Payment instructions page with account numbers and screenshot upload
