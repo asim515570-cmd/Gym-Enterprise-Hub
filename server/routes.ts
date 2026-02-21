@@ -22,7 +22,11 @@ export async function registerRoutes(
   // Auth routes
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const parsed = insertUserSchema.safeParse(req.body);
+      const body = { ...req.body };
+      if (body.age != null) body.age = Number(body.age);
+      if (body.weight != null) body.weight = String(body.weight);
+      if (body.height != null) body.height = String(body.height);
+      const parsed = insertUserSchema.safeParse(body);
       if (!parsed.success) {
         return res.status(400).json({ message: parsed.error.issues[0].message });
       }
@@ -174,8 +178,8 @@ export async function registerRoutes(
       const { weight, height, fitnessGoal, emergencyContact, healthHistory } = req.body;
       const updateData: any = {};
 
-      if (weight) updateData.weight = weight;
-      if (height) updateData.height = height;
+      if (weight) updateData.weight = String(weight);
+      if (height) updateData.height = String(height);
       if (fitnessGoal) updateData.fitnessGoal = fitnessGoal;
       if (emergencyContact) updateData.emergencyContact = emergencyContact;
       if (healthHistory) updateData.healthHistory = healthHistory;
