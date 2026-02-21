@@ -540,8 +540,9 @@ export async function registerRoutes(
       if (checkEmailRateLimit(req.user!.id)) {
         const adminUsers = await storage.getAllUsers();
         const admin = adminUsers.find(u => u.role === "admin");
-        if (admin) {
-          sendPaymentSubmittedEmail(admin.email, {
+        const adminEmail = admin?.email || process.env.ADMIN_EMAIL || "";
+        if (adminEmail) {
+          sendPaymentSubmittedEmail(adminEmail, {
             userName: req.user!.name,
             planName: plan.name,
             amount: plan.price,
