@@ -15,6 +15,7 @@ export default function Navbar() {
     { href: "/schedule", label: "Schedule" },
     { href: "/trainers", label: "Trainers" },
     { href: "/pricing", label: "Pricing" },
+    { href: "/shop", label: "Shop" },
     { href: "/contact", label: "Contact" },
   ];
 

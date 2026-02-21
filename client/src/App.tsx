@@ -15,6 +15,7 @@ import Contact from "@/pages/Contact";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Dashboard from "@/pages/Dashboard";
+import Shop from "@/pages/Shop";
 
 function Router() {
   const [location] = useLocation();
@@ -36,6 +37,7 @@ function Router() {
           <Route path="/login" component={Login} />
           <Route path="/register" component={Register} />
           <Route path="/dashboard" component={Dashboard} />
+          <Route path="/shop" component={Shop} />
           <Route component={NotFound} />
         </Switch>
       </main>

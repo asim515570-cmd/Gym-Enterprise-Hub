@@ -1,8 +1,24 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Activity, Calendar, CreditCard, User, LogOut } from "lucide-react";
+import { Activity, Calendar, CreditCard, User, LogOut, Calculator } from "lucide-react";
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function Dashboard() {
+  const [weight, setWeight] = useState("");
+  const [height, setHeight] = useState("");
+  const [bmi, setBmi] = useState<number | null>(null);
+
+  const calculateBMI = () => {
+    if (weight && height) {
+      const w = parseFloat(weight);
+      const h = parseFloat(height) / 100; // cm to m
+      if (h > 0) {
+        setBmi(w / (h * h));
+      }
+    }
+  };
   return (
     <div className="pt-20 min-h-screen bg-zinc-950">
       <div className="container mx-auto px-4 py-8">
@@ -56,7 +72,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-8">
+        <div className="grid lg:grid-cols-3 gap-8">
           <div className="bg-zinc-900 p-6 border border-white/5">
             <h3 className="font-heading font-bold text-white text-xl mb-6">RECENT ACTIVITY</h3>
             <div className="space-y-4">
@@ -90,6 +106,54 @@ export default function Dashboard() {
                   <Button size="sm" variant="outline" className="uppercase text-xs font-bold">Book</Button>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* BMI Calculator */}
+          <div className="bg-zinc-900 p-6 border border-white/5">
+            <h3 className="font-heading font-bold text-white text-xl mb-6 flex items-center gap-2">
+              <Calculator className="h-5 w-5 text-primary" />
+              BMI CALCULATOR
+            </h3>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="weight" className="text-white">Weight (kg)</Label>
+                <Input 
+                  id="weight"
+                  type="number" 
+                  placeholder="e.g. 75" 
+                  value={weight} 
+                  onChange={(e) => setWeight(e.target.value)}
+                  className="bg-black/50 border-white/10 text-white rounded-none"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="height" className="text-white">Height (cm)</Label>
+                <Input 
+                  id="height"
+                  type="number" 
+                  placeholder="e.g. 180" 
+                  value={height} 
+                  onChange={(e) => setHeight(e.target.value)}
+                  className="bg-black/50 border-white/10 text-white rounded-none"
+                />
+              </div>
+              <Button 
+                onClick={calculateBMI} 
+                className="w-full uppercase font-bold tracking-wider rounded-none hover:bg-primary/90"
+              >
+                Calculate
+              </Button>
+
+              {bmi !== null && (
+                <div className="mt-6 p-4 bg-black/50 border border-primary/20 text-center">
+                  <p className="text-sm text-muted-foreground mb-1">YOUR BMI</p>
+                  <p className="text-3xl font-heading font-bold text-primary">{bmi.toFixed(1)}</p>
+                  <p className="text-sm mt-2 text-white font-bold tracking-wider uppercase">
+                    {bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal weight" : bmi < 30 ? "Overweight" : "Obese"}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
