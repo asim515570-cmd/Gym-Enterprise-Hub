@@ -4,6 +4,16 @@
 Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
+- 2026-02-21: Full system check and bug fixes (see details below)
+  - Fixed admin panel frontend protection (non-admin users redirected to dashboard)
+  - Fixed login/register pages redirect logged-in users to dashboard
+  - Fixed membership duration from 1 day to 30 days (monthly)
+  - Updated product/plan names: "Starter", "Elite", "VIP" (removed old IronForge branding)
+  - Removed broken /about navbar link
+  - Fixed dashboard 401 race condition after login
+  - Added server-side error logging to all API route catch blocks
+  - Updated Express.User type to include all user fields (role, admissionStatus, etc.)
+  - Fixed pricing page: logged-in users subscribe directly instead of redirect to /register
 - 2026-02-21: Complete rebrand from "IronForge Gym" (dark) to "ELITE POWER GYM" (light premium theme)
 - 2026-02-21: Added admission system with 4-step physical checkup (blood pressure, heart rate, body fat, medical questionnaire)
 - 2026-02-21: Built comprehensive admin panel with tabs (Overview, Users, Admissions, Trainers, Memberships)

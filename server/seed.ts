@@ -17,6 +17,19 @@ export async function seedDatabase() {
     console.log("Admin user seeded: admin@elitepowergym.com / admin123");
   }
 
+  // Update existing records to new branding
+  await db.update(products).set({ name: "Elite Power Whey Isolate" }).where(eq(products.name, "IronForge Whey Isolate"));
+  await db.update(products).set({ name: "Elite Power Performance Tee" }).where(eq(products.name, "Forge Performance Tee"));
+  await db.update(membershipPlans).set({ name: "Starter", duration: 30 }).where(eq(membershipPlans.name, "Iron Starter"));
+  await db.update(membershipPlans).set({ name: "Elite", duration: 30 }).where(eq(membershipPlans.name, "Forged Elite"));
+  await db.update(membershipPlans).set({ name: "VIP", duration: 30 }).where(eq(membershipPlans.name, "Titanium VIP"));
+  // Also update features text referencing old name
+  const vipPlan = await db.select().from(membershipPlans).where(eq(membershipPlans.name, "VIP"));
+  if (vipPlan.length > 0 && vipPlan[0].features.includes("Everything in Forged Elite")) {
+    const updatedFeatures = vipPlan[0].features.map((f: string) => f.replace("Forged Elite", "Elite"));
+    await db.update(membershipPlans).set({ features: updatedFeatures }).where(eq(membershipPlans.id, vipPlan[0].id));
+  }
+
   const existingTrainers = await db.select().from(trainers);
   if (existingTrainers.length > 0) return;
 
@@ -46,29 +59,29 @@ export async function seedDatabase() {
 
   await db.insert(membershipPlans).values([
     {
-      name: "Iron Starter",
+      name: "Starter",
       price: "29.00",
       features: ["Access to Gym Floor", "Locker Room Access", "1 Free PT Session", "Open 6am - 10pm"],
       popular: false,
-      duration: 1,
+      duration: 30,
       accessLevel: "basic",
       trainerSupport: false,
     },
     {
-      name: "Forged Elite",
+      name: "Elite",
       price: "59.00",
       features: ["24/7 Gym Access", "All Group Classes Included", "Sauna & Steam Room", "Monthly Body Composition Analysis", "Nutrition Guide"],
       popular: true,
-      duration: 1,
+      duration: 30,
       accessLevel: "standard",
       trainerSupport: false,
     },
     {
-      name: "Titanium VIP",
+      name: "VIP",
       price: "99.00",
-      features: ["Everything in Forged Elite", "4 Personal Training Sessions/mo", "Priority Class Booking", "Free Guest Pass (Weekends)", "Private Locker"],
+      features: ["Everything in Elite", "4 Personal Training Sessions/mo", "Priority Class Booking", "Free Guest Pass (Weekends)", "Private Locker"],
       popular: false,
-      duration: 1,
+      duration: 30,
       accessLevel: "premium",
       trainerSupport: true,
     },
@@ -98,7 +111,7 @@ export async function seedDatabase() {
 
   await db.insert(products).values([
     {
-      name: "IronForge Whey Isolate",
+      name: "Elite Power Whey Isolate",
       category: "Supplements",
       price: "49.99",
       rating: "4.8",
@@ -119,7 +132,7 @@ export async function seedDatabase() {
       image: "https://images.unsplash.com/photo-1584865288642-42078afe6942?auto=format&fit=crop&q=80&w=400",
     },
     {
-      name: "Forge Performance Tee",
+      name: "Elite Power Performance Tee",
       category: "Apparel",
       price: "29.99",
       rating: "4.5",

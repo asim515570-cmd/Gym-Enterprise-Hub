@@ -44,7 +44,8 @@ export async function registerRoutes(
         const { password, ...safeUser } = user;
         return res.status(201).json(safeUser);
       });
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Registration error:", err);
       return res.status(500).json({ message: "Registration failed" });
     }
   });
@@ -205,7 +206,8 @@ export async function registerRoutes(
 
       const { password, ...safeUser } = updated;
       return res.json(safeUser);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Profile update error:", err);
       return res.status(500).json({ message: "Failed to update profile" });
     }
   });
@@ -227,7 +229,8 @@ export async function registerRoutes(
       const checkup = await storage.createCheckup({ ...req.body, userId: req.user!.id });
       await storage.updateUser(req.user!.id, { admissionStatus: "pending" });
       return res.status(201).json(checkup);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Checkup creation error:", err);
       return res.status(500).json({ message: "Failed to create checkup" });
     }
   });
@@ -257,7 +260,8 @@ export async function registerRoutes(
       }
 
       return res.json(updated);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to update checkup" });
     }
   });
@@ -290,7 +294,8 @@ export async function registerRoutes(
       await storage.updateUserMembership(req.user!.id, planId);
 
       return res.status(201).json(sub);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Subscription creation error:", err);
       return res.status(500).json({ message: "Failed to create subscription" });
     }
   });
@@ -336,7 +341,8 @@ export async function registerRoutes(
     try {
       const booking = await storage.createSessionBooking({ ...req.body, userId: req.user!.id });
       return res.status(201).json(booking);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Session booking error:", err);
       return res.status(500).json({ message: "Failed to create session booking" });
     }
   });
@@ -357,7 +363,8 @@ export async function registerRoutes(
       const updated = await storage.updateSessionBooking(parseInt(req.params.id), req.body);
       if (!updated) return res.status(404).json({ message: "Booking not found" });
       return res.json(updated);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Session booking error:", err);
       return res.status(500).json({ message: "Failed to update session booking" });
     }
   });
@@ -370,7 +377,8 @@ export async function registerRoutes(
     try {
       const feedback = await storage.createFeedback({ ...req.body, userId: req.user!.id });
       return res.status(201).json(feedback);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Feedback error:", err);
       return res.status(500).json({ message: "Failed to submit feedback" });
     }
   });
@@ -393,7 +401,8 @@ export async function registerRoutes(
       if (!updated) return res.status(404).json({ message: "User not found" });
       const { password, ...safeUser } = updated;
       return res.json(safeUser);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to update user" });
     }
   });
@@ -412,7 +421,8 @@ export async function registerRoutes(
         activeMemberships: activeMembers,
         pendingAdmissions: pendingUsers.length,
       });
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to get stats" });
     }
   });
@@ -421,7 +431,8 @@ export async function registerRoutes(
     try {
       const trainer = await storage.createTrainer(req.body);
       return res.status(201).json(trainer);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to create trainer" });
     }
   });
@@ -431,7 +442,8 @@ export async function registerRoutes(
       const updated = await storage.updateTrainer(parseInt(req.params.id), req.body);
       if (!updated) return res.status(404).json({ message: "Trainer not found" });
       return res.json(updated);
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to update trainer" });
     }
   });
@@ -440,7 +452,8 @@ export async function registerRoutes(
     try {
       await storage.deleteTrainer(parseInt(req.params.id));
       return res.json({ message: "Trainer deleted" });
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to delete trainer" });
     }
   });
@@ -457,7 +470,8 @@ export async function registerRoutes(
         created.push(notif);
       }
       return res.status(201).json({ message: "Broadcast sent", count: created.length });
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to broadcast notification" });
     }
   });

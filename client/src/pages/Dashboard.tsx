@@ -18,6 +18,7 @@ async function apiFetch(url: string, options?: RequestInit) {
     credentials: "include",
     ...options,
   });
+  if (res.status === 401) return null;
   if (!res.ok) throw new Error("Request failed");
   return res.json();
 }

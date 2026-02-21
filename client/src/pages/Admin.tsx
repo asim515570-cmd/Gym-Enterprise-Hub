@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -670,6 +670,12 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("overview");
 
+  useEffect(() => {
+    if (!isLoading && (!user || user.role !== "admin")) {
+      setLocation("/dashboard");
+    }
+  }, [user, isLoading, setLocation]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center pt-20">
@@ -679,16 +685,7 @@ export default function Admin() {
   }
 
   if (!user || user.role !== "admin") {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center pt-20">
-        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-8 text-center max-w-md">
-          <Shield className="h-16 w-16 text-red-400 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Access Denied</h2>
-          <p className="text-gray-600 mb-6">You don't have admin privileges to access this page.</p>
-          <Button data-testid="button-go-home" onClick={() => setLocation("/")}>Go to Home</Button>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   const tabContent: Record<string, JSX.Element> = {
