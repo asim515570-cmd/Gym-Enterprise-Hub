@@ -205,7 +205,7 @@ export default function InquiryModal({ isOpen, onClose, serviceName }: InquiryMo
                       <Button
                         data-testid="button-whatsapp"
                         className="w-full rounded-lg font-bold bg-green-500 hover:bg-green-600 text-white border-green-600"
-                        onClick={() => window.open("https://wa.me/923001234567", "_blank")}
+                        onClick={() => window.open("https://wa.me/923099525469", "_blank")}
                       >
                         <MessageCircle className="h-5 w-5 mr-2" />
                         Chat on WhatsApp
