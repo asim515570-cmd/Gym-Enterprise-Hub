@@ -3,7 +3,7 @@ import { db } from "./db";
 import {
   users, trainers, classes, membershipPlans, products, contactMessages, classBookings,
   weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback,
-  manualPayments, notificationLogs,
+  manualPayments, notificationLogs, leads,
   type User, type InsertUser,
   type Trainer, type InsertTrainer,
   type GymClass, type InsertClass,
@@ -19,6 +19,7 @@ import {
   type TrainerFeedback, type InsertTrainerFeedback,
   type ManualPayment, type InsertManualPayment,
   type NotificationLog, type InsertNotificationLog,
+  type Lead, type InsertLead,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -87,6 +88,11 @@ export interface IStorage {
 
   createNotificationLog(data: InsertNotificationLog): Promise<NotificationLog>;
   getNotificationLogsByUser(userId: number): Promise<NotificationLog[]>;
+
+  createLead(data: InsertLead): Promise<Lead>;
+  getAllLeads(): Promise<Lead[]>;
+  deleteLead(id: number): Promise<void>;
+  updateLeadStatus(id: number, status: string): Promise<Lead | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -328,6 +334,24 @@ export class DatabaseStorage implements IStorage {
 
   async getNotificationLogsByUser(userId: number): Promise<NotificationLog[]> {
     return db.select().from(notificationLogs).where(eq(notificationLogs.userId, userId)).orderBy(desc(notificationLogs.createdAt));
+  }
+
+  async createLead(data: InsertLead): Promise<Lead> {
+    const [created] = await db.insert(leads).values(data).returning();
+    return created;
+  }
+
+  async getAllLeads(): Promise<Lead[]> {
+    return db.select().from(leads).orderBy(desc(leads.createdAt));
+  }
+
+  async deleteLead(id: number): Promise<void> {
+    await db.delete(leads).where(eq(leads.id, id));
+  }
+
+  async updateLeadStatus(id: number, status: string): Promise<Lead | undefined> {
+    const [updated] = await db.update(leads).set({ status }).where(eq(leads.id, id)).returning();
+    return updated;
   }
 }
 

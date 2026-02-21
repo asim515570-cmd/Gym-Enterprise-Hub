@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import passport from "passport";
 import { storage } from "./storage";
 import { setupAuth, hashPassword } from "./auth";
-import { insertUserSchema, loginSchema, insertContactMessageSchema } from "@shared/schema";
+import { insertUserSchema, loginSchema, insertContactMessageSchema, insertLeadSchema } from "@shared/schema";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, verifyConnection } from "./emailService";
@@ -667,6 +667,63 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error("Admin manual payment update error:", err);
       return res.status(500).json({ message: "Failed to update payment" });
+    }
+  });
+
+  // Leads
+  app.post("/api/leads", async (req, res) => {
+    try {
+      const parsed = insertLeadSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: parsed.error.issues[0].message });
+      }
+
+      if (!/^\+?[0-9\s\-()]{7,20}$/.test(parsed.data.phone)) {
+        return res.status(400).json({ message: "Invalid phone number format" });
+      }
+
+      const lead = await storage.createLead(parsed.data);
+      return res.status(201).json(lead);
+    } catch (err: any) {
+      console.error("Lead creation error:", err);
+      return res.status(500).json({ message: "Failed to create lead" });
+    }
+  });
+
+  app.get("/api/admin/leads", requireAdmin, async (_req, res) => {
+    try {
+      const allLeads = await storage.getAllLeads();
+      return res.json(allLeads);
+    } catch (err: any) {
+      console.error("Admin leads error:", err);
+      return res.status(500).json({ message: "Failed to get leads" });
+    }
+  });
+
+  app.delete("/api/admin/leads/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteLead(parseInt(req.params.id));
+      return res.json({ message: "Lead deleted" });
+    } catch (err: any) {
+      console.error("Admin lead delete error:", err);
+      return res.status(500).json({ message: "Failed to delete lead" });
+    }
+  });
+
+  app.put("/api/admin/leads/:id", requireAdmin, async (req, res) => {
+    try {
+      const { status } = req.body;
+      const validStatuses = ["new", "contacted", "converted", "closed"];
+      if (!status || !validStatuses.includes(status)) {
+        return res.status(400).json({ message: "Status must be one of: new, contacted, converted, closed" });
+      }
+
+      const updated = await storage.updateLeadStatus(parseInt(req.params.id), status);
+      if (!updated) return res.status(404).json({ message: "Lead not found" });
+      return res.json(updated);
+    } catch (err: any) {
+      console.error("Admin lead update error:", err);
+      return res.status(500).json({ message: "Failed to update lead" });
     }
   });
 

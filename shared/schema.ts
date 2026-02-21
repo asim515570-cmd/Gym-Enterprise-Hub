@@ -184,6 +184,22 @@ export const manualPayments = pgTable("manual_payments", {
 export const insertManualPaymentSchema = createInsertSchema(manualPayments).omit({ id: true, createdAt: true, status: true, adminNote: true });
 export const insertNotificationLogSchema = createInsertSchema(notificationLogs).omit({ id: true, createdAt: true });
 
+export const leads = pgTable("leads", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull(),
+  age: integer("age").notNull(),
+  weight: decimal("weight", { precision: 5, scale: 1 }).notNull(),
+  goal: text("goal").notNull(),
+  service: text("service").notNull(),
+  preferredTime: text("preferred_time").notNull(),
+  status: text("status").default("new"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertLeadSchema = createInsertSchema(leads).omit({ id: true, createdAt: true, status: true });
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Trainer = typeof trainers.$inferSelect;
@@ -214,5 +230,7 @@ export type ManualPayment = typeof manualPayments.$inferSelect;
 export type InsertManualPayment = z.infer<typeof insertManualPaymentSchema>;
 export type NotificationLog = typeof notificationLogs.$inferSelect;
 export type InsertNotificationLog = z.infer<typeof insertNotificationLogSchema>;
+export type Lead = typeof leads.$inferSelect;
+export type InsertLead = z.infer<typeof insertLeadSchema>;
 
 export * from "./models/chat";
