@@ -23,6 +23,11 @@ import {
   Megaphone,
   Eye,
   ChevronDown,
+  UserPlus,
+  Phone,
+  Mail,
+  Target,
+  ArrowUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +60,7 @@ const tabs = [
   { id: "payments", label: "Payments", icon: DollarSign },
   { id: "trainers", label: "Trainers", icon: Dumbbell },
   { id: "memberships", label: "Memberships", icon: Crown },
+  { id: "leads", label: "Leads", icon: UserPlus },
 ];
 
 function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: string | number; color: string }) {
@@ -747,6 +753,211 @@ function PaymentsTab() {
   );
 }
 
+function LeadsTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const { data: leads } = useQuery({
+    queryKey: ["admin", "leads"],
+    queryFn: () => adminFetch("/api/admin/leads"),
+  });
+
+  const updateLead = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) =>
+      adminFetch(`/api/admin/leads/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "leads"] });
+      toast({ title: "Success", description: "Lead status updated" });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const deleteLead = useMutation({
+    mutationFn: (id: number) =>
+      adminFetch(`/api/admin/leads/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "leads"] });
+      toast({ title: "Success", description: "Lead deleted" });
+      setDeleteConfirm(null);
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const statusColors: Record<string, string> = {
+    new: "bg-blue-100 text-blue-700",
+    contacted: "bg-yellow-100 text-yellow-700",
+    converted: "bg-green-100 text-green-700",
+    closed: "bg-gray-100 text-gray-700",
+  };
+
+  const filtered = (leads || [])
+    .filter((l: any) => {
+      const matchesStatus = statusFilter === "all" || l.status === statusFilter;
+      const matchesSearch = !searchQuery ||
+        l.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        l.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        l.phone.includes(searchQuery);
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a: any, b: any) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return sortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-4 items-center">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            data-testid="input-lead-search"
+            placeholder="Search by name, email, or phone..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <select
+          data-testid="select-lead-status-filter"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="all">All Statuses</option>
+          <option value="new">New</option>
+          <option value="contacted">Contacted</option>
+          <option value="converted">Converted</option>
+          <option value="closed">Closed</option>
+        </select>
+        <Button
+          data-testid="button-sort-leads"
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          onClick={() => setSortOrder(sortOrder === "newest" ? "oldest" : "newest")}
+        >
+          <ArrowUpDown className="h-4 w-4" />
+          {sortOrder === "newest" ? "Newest First" : "Oldest First"}
+        </Button>
+        <span className="text-sm text-gray-500">{filtered.length} lead{filtered.length !== 1 ? "s" : ""}</span>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-8 text-center">
+          <UserPlus className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-500">No leads found</p>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {filtered.map((lead: any) => (
+            <div key={lead.id} data-testid={`lead-card-${lead.id}`} className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-3 flex-1">
+                  <div className="flex items-center gap-3">
+                    <h4 className="font-bold text-gray-900">{lead.name}</h4>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[lead.status] || statusColors.new}`}>
+                      {lead.status}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-sm">
+                    <div className="flex items-center gap-2">
+                      <Phone className="h-3.5 w-3.5 text-gray-400" />
+                      <div>
+                        <span className="text-gray-500 text-xs block">Phone</span>
+                        <p className="font-medium text-gray-900">{lead.phone}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-3.5 w-3.5 text-gray-400" />
+                      <div>
+                        <span className="text-gray-500 text-xs block">Email</span>
+                        <p className="font-medium text-gray-900 break-all">{lead.email}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Target className="h-3.5 w-3.5 text-gray-400" />
+                      <div>
+                        <span className="text-gray-500 text-xs block">Goal</span>
+                        <p className="font-medium text-gray-900">{lead.goal}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Dumbbell className="h-3.5 w-3.5 text-gray-400" />
+                      <div>
+                        <span className="text-gray-500 text-xs block">Service</span>
+                        <p className="font-medium text-gray-900">{lead.service}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-4 text-xs text-gray-500">
+                    <span>Age: {lead.age}</span>
+                    <span>Weight: {lead.weight} kg</span>
+                    <span>Preferred: {lead.preferredTime}</span>
+                    <span>Submitted: {new Date(lead.createdAt).toLocaleDateString()} {new Date(lead.createdAt).toLocaleTimeString()}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 min-w-[140px]">
+                  <select
+                    data-testid={`select-lead-status-${lead.id}`}
+                    value={lead.status}
+                    onChange={(e) => updateLead.mutate({ id: lead.id, status: e.target.value })}
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white w-full"
+                  >
+                    <option value="new">New</option>
+                    <option value="contacted">Contacted</option>
+                    <option value="converted">Converted</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                  {deleteConfirm === lead.id ? (
+                    <div className="flex gap-1">
+                      <Button
+                        data-testid={`confirm-delete-lead-${lead.id}`}
+                        size="sm"
+                        variant="destructive"
+                        className="flex-1"
+                        onClick={() => deleteLead.mutate(lead.id)}
+                        disabled={deleteLead.isPending}
+                      >
+                        Confirm
+                      </Button>
+                      <Button size="sm" variant="outline" className="flex-1" onClick={() => setDeleteConfirm(null)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      data-testid={`delete-lead-${lead.id}`}
+                      size="sm"
+                      variant="outline"
+                      className="text-red-500 hover:text-red-700 w-full"
+                      onClick={() => setDeleteConfirm(lead.id)}
+                    >
+                      <Trash2 className="h-3 w-3 mr-1" /> Delete
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BroadcastDialog() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -839,6 +1050,7 @@ export default function Admin() {
     payments: <PaymentsTab />,
     trainers: <TrainersTab />,
     memberships: <MembershipsTab />,
+    leads: <LeadsTab />,
   };
 
   return (

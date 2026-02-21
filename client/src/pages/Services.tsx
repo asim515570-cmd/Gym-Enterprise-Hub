@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { SERVICES } from "@/lib/data";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import InquiryModal from "@/components/InquiryModal";
 
 export default function Services() {
+  const [selectedService, setSelectedService] = useState<string | null>(null);
+
   return (
     <div className="pt-20">
       <div className="bg-gray-50 py-24">
@@ -40,15 +43,24 @@ export default function Services() {
                   </li>
                 ))}
               </ul>
-              <Link href="/contact">
-                <Button variant="outline" className="w-full font-bold tracking-wider rounded-lg">
-                  Inquire Now
-                </Button>
-              </Link>
+              <Button
+                variant="outline"
+                className="w-full font-bold tracking-wider rounded-lg"
+                onClick={() => setSelectedService(service.title)}
+                data-testid={`button-inquire-${service.title.toLowerCase().replace(/\s+/g, '-')}`}
+              >
+                Inquire Now
+              </Button>
             </motion.div>
           ))}
         </div>
       </div>
+
+      <InquiryModal
+        isOpen={selectedService !== null}
+        onClose={() => setSelectedService(null)}
+        serviceName={selectedService || ""}
+      />
     </div>
   );
 }
