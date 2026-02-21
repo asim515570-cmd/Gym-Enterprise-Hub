@@ -155,6 +155,21 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
 export const insertSessionBookingSchema = createInsertSchema(sessionBookings).omit({ id: true, createdAt: true });
 export const insertTrainerFeedbackSchema = createInsertSchema(trainerFeedback).omit({ id: true, createdAt: true });
 
+export const manualPayments = pgTable("manual_payments", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  planId: integer("plan_id").notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  method: text("method").notNull(),
+  transactionId: text("transaction_id").notNull(),
+  screenshotUrl: text("screenshot_url").notNull(),
+  status: text("status").default("pending"),
+  adminNote: text("admin_note"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertManualPaymentSchema = createInsertSchema(manualPayments).omit({ id: true, createdAt: true, status: true, adminNote: true });
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Trainer = typeof trainers.$inferSelect;
@@ -181,5 +196,7 @@ export type SessionBooking = typeof sessionBookings.$inferSelect;
 export type InsertSessionBooking = z.infer<typeof insertSessionBookingSchema>;
 export type TrainerFeedback = typeof trainerFeedback.$inferSelect;
 export type InsertTrainerFeedback = z.infer<typeof insertTrainerFeedbackSchema>;
+export type ManualPayment = typeof manualPayments.$inferSelect;
+export type InsertManualPayment = z.infer<typeof insertManualPaymentSchema>;
 
 export * from "./models/chat";

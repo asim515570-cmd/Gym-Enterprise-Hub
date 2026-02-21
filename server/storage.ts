@@ -3,6 +3,7 @@ import { db } from "./db";
 import {
   users, trainers, classes, membershipPlans, products, contactMessages, classBookings,
   weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback,
+  manualPayments,
   type User, type InsertUser,
   type Trainer, type InsertTrainer,
   type GymClass, type InsertClass,
@@ -16,6 +17,7 @@ import {
   type Notification, type InsertNotification,
   type SessionBooking, type InsertSessionBooking,
   type TrainerFeedback, type InsertTrainerFeedback,
+  type ManualPayment, type InsertManualPayment,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -74,6 +76,13 @@ export interface IStorage {
 
   createFeedback(feedback: InsertTrainerFeedback): Promise<TrainerFeedback>;
   getFeedbackByTrainer(trainerId: number): Promise<TrainerFeedback[]>;
+
+  createManualPayment(payment: InsertManualPayment): Promise<ManualPayment>;
+  getManualPaymentsByUser(userId: number): Promise<ManualPayment[]>;
+  getAllManualPayments(): Promise<ManualPayment[]>;
+  getManualPaymentById(id: number): Promise<ManualPayment | undefined>;
+  updateManualPayment(id: number, data: Partial<ManualPayment>): Promise<ManualPayment | undefined>;
+  getPendingPaymentByUser(userId: number): Promise<ManualPayment | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -277,6 +286,35 @@ export class DatabaseStorage implements IStorage {
 
   async getFeedbackByTrainer(trainerId: number): Promise<TrainerFeedback[]> {
     return db.select().from(trainerFeedback).where(eq(trainerFeedback.trainerId, trainerId));
+  }
+
+  async createManualPayment(payment: InsertManualPayment): Promise<ManualPayment> {
+    const [created] = await db.insert(manualPayments).values(payment).returning();
+    return created;
+  }
+
+  async getManualPaymentsByUser(userId: number): Promise<ManualPayment[]> {
+    return db.select().from(manualPayments).where(eq(manualPayments.userId, userId)).orderBy(desc(manualPayments.createdAt));
+  }
+
+  async getAllManualPayments(): Promise<ManualPayment[]> {
+    return db.select().from(manualPayments).orderBy(desc(manualPayments.createdAt));
+  }
+
+  async getManualPaymentById(id: number): Promise<ManualPayment | undefined> {
+    const [payment] = await db.select().from(manualPayments).where(eq(manualPayments.id, id));
+    return payment;
+  }
+
+  async updateManualPayment(id: number, data: Partial<ManualPayment>): Promise<ManualPayment | undefined> {
+    const [updated] = await db.update(manualPayments).set(data).where(eq(manualPayments.id, id)).returning();
+    return updated;
+  }
+
+  async getPendingPaymentByUser(userId: number): Promise<ManualPayment | undefined> {
+    const [payment] = await db.select().from(manualPayments)
+      .where(and(eq(manualPayments.userId, userId), eq(manualPayments.status, "pending")));
+    return payment;
   }
 }
 

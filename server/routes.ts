@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { setupAuth, hashPassword } from "./auth";
 import { insertUserSchema, loginSchema, insertContactMessageSchema } from "@shared/schema";
 import { registerChatRoutes } from "./replit_integrations/chat";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 function requireAdmin(req: Request, res: Response, next: Function) {
   if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
@@ -18,6 +19,7 @@ export async function registerRoutes(
 ): Promise<Server> {
   setupAuth(app);
   registerChatRoutes(app);
+  registerObjectStorageRoutes(app);
 
   // Auth routes
   app.post("/api/auth/register", async (req, res) => {
@@ -473,6 +475,140 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to broadcast notification" });
+    }
+  });
+
+  // Manual Payments
+  app.post("/api/manual-payments", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const { planId, method, transactionId, screenshotUrl } = req.body;
+      if (!planId || !method || !transactionId || !screenshotUrl) {
+        return res.status(400).json({ message: "All fields are required: planId, method, transactionId, screenshotUrl" });
+      }
+
+      const validMethods = ["EasyPaisa", "JazzCash", "SadaPay"];
+      if (!validMethods.includes(method)) {
+        return res.status(400).json({ message: "Invalid payment method. Must be EasyPaisa, JazzCash, or SadaPay" });
+      }
+
+      if (!screenshotUrl.startsWith("/objects/")) {
+        return res.status(400).json({ message: "Invalid screenshot URL" });
+      }
+
+      const plan = await storage.getMembershipPlan(Number(planId));
+      if (!plan) {
+        return res.status(404).json({ message: "Plan not found" });
+      }
+
+      const existing = await storage.getPendingPaymentByUser(req.user!.id);
+      if (existing) {
+        return res.status(400).json({ message: "You already have a pending payment under review" });
+      }
+
+      const payment = await storage.createManualPayment({
+        userId: req.user!.id,
+        planId: plan.id,
+        amount: plan.price,
+        method,
+        transactionId: transactionId.trim(),
+        screenshotUrl,
+      });
+
+      return res.status(201).json(payment);
+    } catch (err: any) {
+      console.error("Manual payment error:", err);
+      return res.status(500).json({ message: "Failed to submit payment" });
+    }
+  });
+
+  app.get("/api/manual-payments/mine", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const payments = await storage.getManualPaymentsByUser(req.user!.id);
+    return res.json(payments);
+  });
+
+  app.get("/api/admin/manual-payments", requireAdmin, async (_req, res) => {
+    try {
+      const payments = await storage.getAllManualPayments();
+      const allUsers = await storage.getAllUsers();
+      const plans = await storage.getMembershipPlans();
+      const usersMap = new Map(allUsers.map(u => [u.id, u]));
+      const plansMap = new Map(plans.map(p => [p.id, p]));
+
+      const enriched = payments.map(p => ({
+        ...p,
+        userName: usersMap.get(p.userId)?.name || `User #${p.userId}`,
+        userEmail: usersMap.get(p.userId)?.email || "",
+        planName: plansMap.get(p.planId)?.name || `Plan #${p.planId}`,
+      }));
+
+      return res.json(enriched);
+    } catch (err: any) {
+      console.error("Admin manual payments error:", err);
+      return res.status(500).json({ message: "Failed to get manual payments" });
+    }
+  });
+
+  app.put("/api/admin/manual-payments/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status, adminNote } = req.body;
+
+      if (!status || !["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Status must be 'approved' or 'rejected'" });
+      }
+
+      const payment = await storage.getManualPaymentById(id);
+      if (!payment) return res.status(404).json({ message: "Payment not found" });
+
+      if (status === "approved") {
+        const plan = await storage.getMembershipPlan(payment.planId);
+        if (!plan) return res.status(404).json({ message: "Plan not found" });
+
+        const startDate = new Date();
+        const endDate = new Date();
+        endDate.setDate(endDate.getDate() + plan.duration);
+
+        await storage.createSubscription({
+          userId: payment.userId,
+          planId: payment.planId,
+          startDate,
+          endDate,
+          status: "active",
+          paymentId: payment.transactionId,
+        });
+
+        await storage.updateUserMembership(payment.userId, payment.planId);
+
+        await storage.createNotification({
+          userId: payment.userId,
+          title: "Payment Approved",
+          message: `Your payment for ${plan.name} plan has been approved. Your membership is now active!`,
+          read: false,
+        });
+
+        const updated = await storage.updateManualPayment(id, { status: "approved" });
+        return res.json(updated);
+      } else {
+        const updated = await storage.updateManualPayment(id, { status: "rejected", adminNote: adminNote || null });
+
+        await storage.createNotification({
+          userId: payment.userId,
+          title: "Payment Rejected",
+          message: adminNote ? `Your payment was rejected: ${adminNote}` : "Your payment was rejected. Please contact support.",
+          read: false,
+        });
+
+        return res.json(updated);
+      }
+    } catch (err: any) {
+      console.error("Admin manual payment update error:", err);
+      return res.status(500).json({ message: "Failed to update payment" });
     }
   });
 

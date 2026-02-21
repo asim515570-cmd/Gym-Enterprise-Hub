@@ -9,7 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import {
   Scale, Activity, CreditCard, ShieldCheck, LogOut, Bell, Bot,
-  Calendar, Users, ShoppingBag, AlertCircle, TrendingUp, ChevronRight, User
+  Calendar, Users, ShoppingBag, AlertCircle, TrendingUp, ChevronRight, User,
+  Clock, XCircle
 } from "lucide-react";
 
 async function apiFetch(url: string, options?: RequestInit) {
@@ -77,6 +78,12 @@ export default function Dashboard() {
     enabled: !!user && !!activeSub,
   });
 
+  const { data: manualPayments } = useQuery({
+    queryKey: ["manual-payments-mine"],
+    queryFn: () => apiFetch("/api/manual-payments/mine"),
+    enabled: !!user,
+  });
+
   const weightMutation = useMutation({
     mutationFn: (weight: string) => apiFetch("/api/user/profile", {
       method: "PUT",
@@ -137,6 +144,9 @@ export default function Dashboard() {
 
   const unreadCount = (notifications || []).filter((n: any) => !n.read).length;
 
+  const pendingPayment = (manualPayments || []).find((p: any) => p.status === "pending");
+  const recentRejected = (manualPayments || []).find((p: any) => p.status === "rejected");
+
   const activePlan = activeSub && (plans || []).length > 0 ? (plans || []).find((p: any) => p.id === activeSub.planId) : null;
   const daysRemaining = activeSub?.endDate ? Math.max(0, Math.ceil((new Date(activeSub.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
 
@@ -167,6 +177,38 @@ export default function Dashboard() {
                 <span className="text-amber-800 font-medium">Complete your physical assessment to activate your membership</span>
                 <ChevronRight className="h-5 w-5 text-amber-600 ml-auto shrink-0" />
             </Link>
+          </motion.div>
+        )}
+
+        {pendingPayment && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6" data-testid="card-payment-pending">
+            <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4">
+              <Clock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-amber-800 font-bold text-sm">Payment Under Review</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 text-xs">
+                  <div><span className="text-amber-600">Amount:</span> <span className="text-amber-900 font-semibold">${pendingPayment.amount}</span></div>
+                  <div><span className="text-amber-600">Method:</span> <span className="text-amber-900 font-semibold">{pendingPayment.method}</span></div>
+                  <div><span className="text-amber-600">Transaction:</span> <span className="text-amber-900 font-semibold">{pendingPayment.transactionId}</span></div>
+                  <div><span className="text-amber-600">Submitted:</span> <span className="text-amber-900 font-semibold">{new Date(pendingPayment.createdAt).toLocaleDateString()}</span></div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {!pendingPayment && recentRejected && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6" data-testid="card-payment-rejected">
+            <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl p-4">
+              <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-red-800 font-bold text-sm">Payment Rejected</p>
+                {recentRejected.adminNote && (
+                  <p className="text-red-600 text-xs mt-1">{recentRejected.adminNote}</p>
+                )}
+                <Link href="/pricing" className="text-xs text-red-700 underline mt-1 inline-block" data-testid="link-retry-payment">Try again</Link>
+              </div>
+            </div>
           </motion.div>
         )}
 

@@ -52,6 +52,7 @@ const tabs = [
   { id: "overview", label: "Overview", icon: BarChart3 },
   { id: "users", label: "Users", icon: Users },
   { id: "admissions", label: "Admissions", icon: UserCheck },
+  { id: "payments", label: "Payments", icon: DollarSign },
   { id: "trainers", label: "Trainers", icon: Dumbbell },
   { id: "memberships", label: "Memberships", icon: Crown },
 ];
@@ -603,6 +604,149 @@ function MembershipsTab() {
   );
 }
 
+function PaymentsTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [rejectNote, setRejectNote] = useState("");
+
+  const { data: payments } = useQuery({
+    queryKey: ["admin", "manual-payments"],
+    queryFn: () => adminFetch("/api/admin/manual-payments"),
+  });
+
+  const updatePayment = useMutation({
+    mutationFn: ({ id, status, adminNote }: { id: number; status: string; adminNote?: string }) =>
+      adminFetch(`/api/admin/manual-payments/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status, adminNote }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin"] });
+      toast({ title: "Success", description: "Payment updated" });
+      setRejectingId(null);
+      setRejectNote("");
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <div className="space-y-4">
+      {(!payments || payments.length === 0) ? (
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-8 text-center">
+          <p className="text-gray-500">No payment submissions yet</p>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {(payments || []).map((p: any) => (
+            <div key={p.id} data-testid={`payment-card-${p.id}`} className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center gap-3">
+                    <h4 className="font-bold text-gray-900">{p.userName}</h4>
+                    <StatusBadge status={p.status || "pending"} />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-sm">
+                    <div>
+                      <span className="text-gray-500 text-xs">Plan</span>
+                      <p className="font-medium text-gray-900">{p.planName}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs">Amount</span>
+                      <p className="font-medium text-gray-900">${p.amount}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs">Method</span>
+                      <p className="font-medium text-gray-900">{p.method}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs">Transaction ID</span>
+                      <p className="font-medium text-gray-900 break-all">{p.transactionId}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs">Date</span>
+                      <p className="font-medium text-gray-900">{new Date(p.createdAt).toLocaleDateString()}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs">Email</span>
+                      <p className="font-medium text-gray-900 break-all">{p.userEmail}</p>
+                    </div>
+                  </div>
+                  {p.adminNote && (
+                    <p className="text-xs text-red-600 mt-1">Note: {p.adminNote}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {p.screenshotUrl && (
+                    <Button
+                      data-testid={`view-screenshot-${p.id}`}
+                      size="sm"
+                      variant="outline"
+                      onClick={() => window.open(p.screenshotUrl, "_blank")}
+                    >
+                      <Eye className="h-4 w-4 mr-1" /> Screenshot
+                    </Button>
+                  )}
+                  {p.status === "pending" && (
+                    <>
+                      <Button
+                        data-testid={`approve-payment-${p.id}`}
+                        size="sm"
+                        className="bg-green-500 hover:bg-green-600 text-white"
+                        onClick={() => updatePayment.mutate({ id: p.id, status: "approved" })}
+                        disabled={updatePayment.isPending}
+                      >
+                        <Check className="h-4 w-4 mr-1" /> Approve
+                      </Button>
+                      {rejectingId === p.id ? (
+                        <div className="space-y-2">
+                          <Input
+                            data-testid={`input-reject-note-${p.id}`}
+                            placeholder="Rejection reason"
+                            value={rejectNote}
+                            onChange={(e) => setRejectNote(e.target.value)}
+                            className="text-xs h-8"
+                          />
+                          <div className="flex gap-1">
+                            <Button
+                              data-testid={`confirm-reject-${p.id}`}
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => updatePayment.mutate({ id: p.id, status: "rejected", adminNote: rejectNote })}
+                              disabled={updatePayment.isPending}
+                            >
+                              Confirm
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => { setRejectingId(null); setRejectNote(""); }}>
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <Button
+                          data-testid={`reject-payment-${p.id}`}
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => setRejectingId(p.id)}
+                        >
+                          <X className="h-4 w-4 mr-1" /> Reject
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BroadcastDialog() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -692,6 +836,7 @@ export default function Admin() {
     overview: <OverviewTab />,
     users: <UsersTab />,
     admissions: <AdmissionsTab />,
+    payments: <PaymentsTab />,
     trainers: <TrainersTab />,
     memberships: <MembershipsTab />,
   };

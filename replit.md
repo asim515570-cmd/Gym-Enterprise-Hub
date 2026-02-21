@@ -4,6 +4,16 @@
 Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
+- 2026-02-21: Implemented manual payment verification system (EasyPaisa/JazzCash/SadaPay)
+  - New manualPayments table for tracking payment submissions
+  - Payment instructions page with account numbers and screenshot upload
+  - File uploads via Replit Object Storage (images only, 5MB limit)
+  - Admin Payments tab for reviewing/approving/rejecting payments
+  - Server-side validation: plan verification, method whitelist, duplicate prevention
+  - Approval auto-activates membership + sends notification
+  - Rejection sends notification with admin note
+  - Dashboard shows payment status (pending/rejected)
+  - Pricing page redirects to payment instructions instead of auto-activating
 - 2026-02-21: Full system check and bug fixes (see details below)
   - Fixed admin panel frontend protection (non-admin users redirected to dashboard)
   - Fixed login/register pages redirect logged-in users to dashboard
@@ -73,6 +83,8 @@ Enterprise-level gym website for "ELITE POWER GYM" featuring membership manageme
 - POST /api/session-bookings, GET /api/session-bookings, PUT /api/session-bookings/:id
 - POST /api/feedback
 - POST /api/bookings, GET /api/bookings
+- POST /api/manual-payments, GET /api/manual-payments/mine
+- POST /api/uploads/request-url (image uploads, 5MB limit)
 
 **Admin Only:**
 - GET /api/admin/users, PUT /api/admin/users/:id
@@ -80,13 +92,14 @@ Enterprise-level gym website for "ELITE POWER GYM" featuring membership manageme
 - GET /api/admin/stats
 - POST /api/admin/trainers, PUT /api/admin/trainers/:id, DELETE /api/admin/trainers/:id
 - POST /api/admin/notifications/broadcast
+- GET /api/admin/manual-payments, PUT /api/admin/manual-payments/:id
 
 **AI Chat:**
 - GET /api/conversations, POST /api/conversations, DELETE /api/conversations/:id
 - GET /api/conversations/:id, POST /api/conversations/:id/messages (SSE streaming)
 
 ### Pages
-Home, Services, Trainers (with booking/feedback), Pricing, Schedule, Shop, Contact, Login, Register, Dashboard, Admission, Admin, AI Agent
+Home, Services, Trainers (with booking/feedback), Pricing, Schedule, Shop, Contact, Login, Register, Dashboard, Admission, Admin, AI Agent, Payment Instructions
 
 ### Admin Access
 - Email: admin@elitepowergym.com

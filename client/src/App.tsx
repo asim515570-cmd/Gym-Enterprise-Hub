@@ -19,6 +19,7 @@ import Shop from "@/pages/Shop";
 import AIAgent from "@/pages/AIAgent";
 import Admission from "@/pages/Admission";
 import Admin from "@/pages/Admin";
+import PaymentInstructions from "@/pages/PaymentInstructions";
 import { AuthProvider } from "@/lib/auth";
 
 function Router() {
@@ -45,6 +46,7 @@ function Router() {
           <Route path="/ai-agent" component={AIAgent} />
           <Route path="/admission" component={Admission} />
           <Route path="/admin" component={Admin} />
+          <Route path="/payment" component={PaymentInstructions} />
           <Route component={NotFound} />
         </Switch>
       </main>
