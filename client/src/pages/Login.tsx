@@ -76,7 +76,7 @@ export default function Login() {
                   <FormItem>
                     <FormLabel className="text-gray-900 font-bold text-xs tracking-wider">Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="name@example.com" className="bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-lg" {...field} />
+                      <Input placeholder="ali@example.com" className="bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-lg" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

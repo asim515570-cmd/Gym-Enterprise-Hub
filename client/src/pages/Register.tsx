@@ -118,7 +118,7 @@ export default function Register() {
                   <FormItem>
                     <FormLabel className="text-gray-900 font-bold text-xs tracking-wider">Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="name@example.com" className="bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-lg" data-testid="input-email" {...field} />
+                      <Input placeholder="ali@example.com" className="bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-lg" data-testid="input-email" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
