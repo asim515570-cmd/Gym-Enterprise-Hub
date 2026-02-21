@@ -15,8 +15,19 @@ declare global {
       name: string;
       email: string;
       password: string;
+      role: string | null;
       membershipPlanId: number | null;
       membershipStatus: string | null;
+      age: number | null;
+      weight: string | null;
+      height: string | null;
+      bmi: string | null;
+      bmiCategory: string | null;
+      fitnessGoal: string | null;
+      emergencyContact: string | null;
+      healthHistory: string | null;
+      profilePhotoUrl: string | null;
+      admissionStatus: string | null;
       createdAt: Date | null;
     }
   }

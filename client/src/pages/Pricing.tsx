@@ -1,13 +1,53 @@
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
-import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { Link, useLocation } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Pricing() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+
   const { data: plans, isLoading } = useQuery({
     queryKey: ["plans"],
     queryFn: () => fetch("/api/plans", { credentials: "include" }).then(r => r.json()),
   });
+
+  const subscribeMutation = useMutation({
+    mutationFn: async (planId: number) => {
+      const res = await fetch("/api/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ planId }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({ message: "Subscription failed" }));
+        throw new Error(data.message || "Subscription failed");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["auth"] });
+      queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
+      toast({ title: "Subscription Activated", description: "Your membership is now active!" });
+      setLocation("/dashboard");
+    },
+    onError: (err: any) => {
+      toast({ title: "Subscription Failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const handleSelectPlan = (planId: number) => {
+    if (!user) {
+      setLocation("/login");
+      return;
+    }
+    subscribeMutation.mutate(planId);
+  };
 
   return (
     <div className="pt-20">
@@ -40,6 +80,7 @@ export default function Pricing() {
             {plans?.map((plan: any) => (
               <div 
                 key={plan.id}
+                data-testid={`card-plan-${plan.id}`}
                 className={`relative flex flex-col p-8 rounded-xl ${
                   plan.popular 
                     ? "border-2 border-primary bg-white scale-105 shadow-xl shadow-primary/10 z-10" 
@@ -68,14 +109,15 @@ export default function Pricing() {
                   ))}
                 </ul>
 
-                <Link href="/register">
-                  <Button 
-                    variant={plan.popular ? "default" : "outline"} 
-                    className="w-full h-12 font-bold tracking-wider rounded-lg"
-                  >
-                    Select Plan
-                  </Button>
-                </Link>
+                <Button 
+                  data-testid={`button-select-plan-${plan.id}`}
+                  variant={plan.popular ? "default" : "outline"} 
+                  className="w-full h-12 font-bold tracking-wider rounded-lg"
+                  onClick={() => handleSelectPlan(plan.id)}
+                  disabled={subscribeMutation.isPending}
+                >
+                  {subscribeMutation.isPending ? "Processing..." : "Select Plan"}
+                </Button>
               </div>
             ))}
           </div>
