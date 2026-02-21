@@ -137,7 +137,7 @@ export default function Dashboard() {
 
   const unreadCount = (notifications || []).filter((n: any) => !n.read).length;
 
-  const activePlan = activeSub && plans.length > 0 ? plans.find((p: any) => p.id === activeSub.planId) : null;
+  const activePlan = activeSub && (plans || []).length > 0 ? (plans || []).find((p: any) => p.id === activeSub.planId) : null;
   const daysRemaining = activeSub?.endDate ? Math.max(0, Math.ceil((new Date(activeSub.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
 
   const last10Weights = ((weightHistory || []) as any[]).slice(-10);
@@ -330,9 +330,9 @@ export default function Dashboard() {
                       <span className="bg-primary text-white text-xs font-bold px-2 py-0.5 rounded-full" data-testid="badge-unread">{unreadCount}</span>
                     )}
                   </div>
-                  {notifications.length > 0 ? (
+                  {(notifications || []).length > 0 ? (
                     <div className="space-y-2 max-h-48 overflow-y-auto">
-                      {notifications.slice(0, 5).map((n: any) => (
+                      {(notifications || []).slice(0, 5).map((n: any) => (
                         <div
                           key={n.id}
                           onClick={() => !n.read && markReadMutation.mutate(n.id)}
