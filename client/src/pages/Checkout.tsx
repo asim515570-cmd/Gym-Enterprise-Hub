@@ -53,12 +53,12 @@ export default function Checkout() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ fileName: file.name, contentType: file.type }),
+        body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
       });
       if (!res.ok) throw new Error("Upload request failed");
-      const { signedUrl, objectPath } = await res.json();
+      const { uploadURL, objectPath } = await res.json();
 
-      const uploadRes = await fetch(signedUrl, {
+      const uploadRes = await fetch(uploadURL, {
         method: "PUT",
         headers: { "Content-Type": file.type },
         body: file,
