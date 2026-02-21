@@ -6,6 +6,18 @@ import { setupAuth, hashPassword } from "./auth";
 import { insertUserSchema, loginSchema, insertContactMessageSchema } from "@shared/schema";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, verifyConnection } from "./emailService";
+
+const emailRateLimit = new Map<number, number[]>();
+function checkEmailRateLimit(userId: number): boolean {
+  const now = Date.now();
+  const oneHourAgo = now - 60 * 60 * 1000;
+  const timestamps = (emailRateLimit.get(userId) || []).filter(t => t > oneHourAgo);
+  emailRateLimit.set(userId, timestamps);
+  if (timestamps.length >= 10) return false;
+  timestamps.push(now);
+  return true;
+}
 
 function requireAdmin(req: Request, res: Response, next: Function) {
   if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
@@ -20,6 +32,8 @@ export async function registerRoutes(
   setupAuth(app);
   registerChatRoutes(app);
   registerObjectStorageRoutes(app);
+
+  verifyConnection();
 
   // Auth routes
   app.post("/api/auth/register", async (req, res) => {
@@ -178,7 +192,7 @@ export async function registerRoutes(
       return res.status(401).json({ message: "Not authenticated" });
     }
     try {
-      const { weight, height, fitnessGoal, emergencyContact, healthHistory } = req.body;
+      const { weight, height, fitnessGoal, emergencyContact, healthHistory, phoneNumber } = req.body;
       const updateData: any = {};
 
       if (weight) updateData.weight = String(weight);
@@ -186,6 +200,12 @@ export async function registerRoutes(
       if (fitnessGoal) updateData.fitnessGoal = fitnessGoal;
       if (emergencyContact) updateData.emergencyContact = emergencyContact;
       if (healthHistory) updateData.healthHistory = healthHistory;
+      if (phoneNumber !== undefined) {
+        if (phoneNumber && !/^\+?[0-9\s\-()]{7,20}$/.test(phoneNumber)) {
+          return res.status(400).json({ message: "Invalid phone number format" });
+        }
+        updateData.phoneNumber = phoneNumber || null;
+      }
 
       if (weight && height) {
         const w = parseFloat(weight);
@@ -517,6 +537,22 @@ export async function registerRoutes(
         screenshotUrl,
       });
 
+      if (checkEmailRateLimit(req.user!.id)) {
+        const adminUsers = await storage.getAllUsers();
+        const admin = adminUsers.find(u => u.role === "admin");
+        if (admin) {
+          sendPaymentSubmittedEmail(admin.email, {
+            userName: req.user!.name,
+            planName: plan.name,
+            amount: plan.price,
+            method,
+            transactionId: transactionId.trim(),
+            screenshotUrl,
+            userId: req.user!.id,
+          }).catch(err => console.error("[Email] Background send error:", err));
+        }
+      }
+
       return res.status(201).json(payment);
     } catch (err: any) {
       console.error("Manual payment error:", err);
@@ -593,6 +629,18 @@ export async function registerRoutes(
         });
 
         const updated = await storage.updateManualPayment(id, { status: "approved" });
+
+        const user = await storage.getUser(payment.userId);
+        if (user && checkEmailRateLimit(payment.userId)) {
+          sendPaymentApprovedEmail(user.email, {
+            userName: user.name,
+            planName: plan.name,
+            startDate,
+            endDate,
+            userId: user.id,
+          }).catch(err => console.error("[Email] Background send error:", err));
+        }
+
         return res.json(updated);
       } else {
         const updated = await storage.updateManualPayment(id, { status: "rejected", adminNote: adminNote || null });
@@ -603,6 +651,15 @@ export async function registerRoutes(
           message: adminNote ? `Your payment was rejected: ${adminNote}` : "Your payment was rejected. Please contact support.",
           read: false,
         });
+
+        const user = await storage.getUser(payment.userId);
+        if (user && checkEmailRateLimit(payment.userId)) {
+          sendPaymentRejectedEmail(user.email, {
+            userName: user.name,
+            reason: adminNote || "Payment could not be verified. Please contact support.",
+            userId: user.id,
+          }).catch(err => console.error("[Email] Background send error:", err));
+        }
 
         return res.json(updated);
       }

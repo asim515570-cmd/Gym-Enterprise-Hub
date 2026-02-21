@@ -3,7 +3,7 @@ import { db } from "./db";
 import {
   users, trainers, classes, membershipPlans, products, contactMessages, classBookings,
   weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback,
-  manualPayments,
+  manualPayments, notificationLogs,
   type User, type InsertUser,
   type Trainer, type InsertTrainer,
   type GymClass, type InsertClass,
@@ -18,6 +18,7 @@ import {
   type SessionBooking, type InsertSessionBooking,
   type TrainerFeedback, type InsertTrainerFeedback,
   type ManualPayment, type InsertManualPayment,
+  type NotificationLog, type InsertNotificationLog,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -83,6 +84,9 @@ export interface IStorage {
   getManualPaymentById(id: number): Promise<ManualPayment | undefined>;
   updateManualPayment(id: number, data: Partial<ManualPayment>): Promise<ManualPayment | undefined>;
   getPendingPaymentByUser(userId: number): Promise<ManualPayment | undefined>;
+
+  createNotificationLog(data: InsertNotificationLog): Promise<NotificationLog>;
+  getNotificationLogsByUser(userId: number): Promise<NotificationLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -315,6 +319,15 @@ export class DatabaseStorage implements IStorage {
     const [payment] = await db.select().from(manualPayments)
       .where(and(eq(manualPayments.userId, userId), eq(manualPayments.status, "pending")));
     return payment;
+  }
+
+  async createNotificationLog(data: InsertNotificationLog): Promise<NotificationLog> {
+    const [created] = await db.insert(notificationLogs).values(data).returning();
+    return created;
+  }
+
+  async getNotificationLogsByUser(userId: number): Promise<NotificationLog[]> {
+    return db.select().from(notificationLogs).where(eq(notificationLogs.userId, userId)).orderBy(desc(notificationLogs.createdAt));
   }
 }
 

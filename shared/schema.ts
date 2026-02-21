@@ -20,6 +20,8 @@ export const users = pgTable("users", {
   emergencyContact: text("emergency_contact"),
   healthHistory: text("health_history"),
   profilePhotoUrl: text("profile_photo_url"),
+  phoneNumber: text("phone_number"),
+  emailVerified: boolean("email_verified").default(false),
   admissionStatus: text("admission_status").default("incomplete"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -140,7 +142,18 @@ export const trainerFeedback = pgTable("trainer_feedback", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, membershipStatus: true, bmi: true, bmiCategory: true, admissionStatus: true, role: true, profilePhotoUrl: true });
+export const notificationLogs = pgTable("notification_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  type: text("type").notNull(),
+  subject: text("subject").notNull(),
+  message: text("message").notNull(),
+  status: text("status").notNull(),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, membershipStatus: true, bmi: true, bmiCategory: true, admissionStatus: true, role: true, profilePhotoUrl: true, emailVerified: true });
 export const loginSchema = z.object({ email: z.string().email(), password: z.string().min(6) });
 export const insertTrainerSchema = createInsertSchema(trainers).omit({ id: true });
 export const insertClassSchema = createInsertSchema(classes).omit({ id: true });
@@ -169,6 +182,7 @@ export const manualPayments = pgTable("manual_payments", {
 });
 
 export const insertManualPaymentSchema = createInsertSchema(manualPayments).omit({ id: true, createdAt: true, status: true, adminNote: true });
+export const insertNotificationLogSchema = createInsertSchema(notificationLogs).omit({ id: true, createdAt: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -198,5 +212,7 @@ export type TrainerFeedback = typeof trainerFeedback.$inferSelect;
 export type InsertTrainerFeedback = z.infer<typeof insertTrainerFeedbackSchema>;
 export type ManualPayment = typeof manualPayments.$inferSelect;
 export type InsertManualPayment = z.infer<typeof insertManualPaymentSchema>;
+export type NotificationLog = typeof notificationLogs.$inferSelect;
+export type InsertNotificationLog = z.infer<typeof insertNotificationLogSchema>;
 
 export * from "./models/chat";

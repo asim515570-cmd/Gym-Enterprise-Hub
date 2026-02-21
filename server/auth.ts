@@ -27,6 +27,8 @@ declare global {
       emergencyContact: string | null;
       healthHistory: string | null;
       profilePhotoUrl: string | null;
+      phoneNumber: string | null;
+      emailVerified: boolean | null;
       admissionStatus: string | null;
       createdAt: Date | null;
     }
