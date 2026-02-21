@@ -28,6 +28,9 @@ import {
   Mail,
   Target,
   ArrowUpDown,
+  MessageSquare,
+  Calendar,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +64,7 @@ const tabs = [
   { id: "trainers", label: "Trainers", icon: Dumbbell },
   { id: "memberships", label: "Memberships", icon: Crown },
   { id: "leads", label: "Leads", icon: UserPlus },
+  { id: "messages", label: "Messages", icon: MessageSquare },
 ];
 
 function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: string | number; color: string }) {
@@ -958,6 +962,320 @@ function LeadsTab() {
   );
 }
 
+function MessagesTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const [selectedMessage, setSelectedMessage] = useState<any>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const { data: messages } = useQuery({
+    queryKey: ["admin", "messages"],
+    queryFn: () => adminFetch("/api/admin/messages"),
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) =>
+      adminFetch(`/api/admin/messages/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "messages"] });
+      toast({ title: "Success", description: "Message status updated" });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const deleteMessage = useMutation({
+    mutationFn: (id: number) =>
+      adminFetch(`/api/admin/messages/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "messages"] });
+      toast({ title: "Success", description: "Message deleted" });
+      setDeleteConfirm(null);
+      if (selectedMessage) setSelectedMessage(null);
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const viewMessage = useMutation({
+    mutationFn: (id: number) => adminFetch(`/api/admin/messages/${id}`),
+    onSuccess: (data) => {
+      setSelectedMessage(data);
+      queryClient.invalidateQueries({ queryKey: ["admin", "messages"] });
+    },
+  });
+
+  const statusColors: Record<string, string> = {
+    new: "bg-blue-100 text-blue-700",
+    read: "bg-yellow-100 text-yellow-700",
+    replied: "bg-green-100 text-green-700",
+  };
+
+  const filtered = (messages || [])
+    .filter((m: any) => {
+      const matchesStatus = statusFilter === "all" || m.status === statusFilter;
+      const matchesSearch = !searchQuery ||
+        m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (m.phone && m.phone.includes(searchQuery));
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a: any, b: any) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return sortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
+
+  const newCount = (messages || []).filter((m: any) => m.status === "new").length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-4 items-center">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            data-testid="input-message-search"
+            placeholder="Search by name, email, or phone..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <select
+          data-testid="select-message-status-filter"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="all">All Statuses</option>
+          <option value="new">New</option>
+          <option value="read">Read</option>
+          <option value="replied">Replied</option>
+        </select>
+        <Button
+          data-testid="button-sort-messages"
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          onClick={() => setSortOrder(sortOrder === "newest" ? "oldest" : "newest")}
+        >
+          <ArrowUpDown className="h-4 w-4" />
+          {sortOrder === "newest" ? "Newest First" : "Oldest First"}
+        </Button>
+        <span className="text-sm text-gray-500">
+          {filtered.length} message{filtered.length !== 1 ? "s" : ""}
+          {newCount > 0 && <span className="ml-1 text-blue-600 font-medium">({newCount} new)</span>}
+        </span>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-8 text-center">
+          <MessageSquare className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-500">No messages found</p>
+        </div>
+      ) : (
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full" data-testid="table-messages">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-100">
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Name</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Email</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Phone</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Subject</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Date</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Status</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((msg: any) => (
+                  <tr
+                    key={msg.id}
+                    data-testid={`row-message-${msg.id}`}
+                    className={`border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer ${msg.status === "new" ? "bg-blue-50/30" : ""}`}
+                    onClick={() => viewMessage.mutate(msg.id)}
+                  >
+                    <td className="p-4 text-sm font-medium text-gray-900">{msg.name}</td>
+                    <td className="p-4 text-sm text-gray-600">{msg.email}</td>
+                    <td className="p-4 text-sm text-gray-600">{msg.phone || "-"}</td>
+                    <td className="p-4 text-sm text-gray-600 max-w-[150px] truncate">{msg.subject || "-"}</td>
+                    <td className="p-4 text-sm text-gray-500 whitespace-nowrap">
+                      {new Date(msg.createdAt).toLocaleDateString()}{" "}
+                      {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </td>
+                    <td className="p-4">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[msg.status] || statusColors.new}`}>
+                        {msg.status}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <select
+                          data-testid={`select-message-status-${msg.id}`}
+                          value={msg.status}
+                          onChange={(e) => updateStatus.mutate({ id: msg.id, status: e.target.value })}
+                          className="border border-gray-200 rounded px-2 py-1 text-xs bg-white"
+                        >
+                          <option value="new">New</option>
+                          <option value="read">Read</option>
+                          <option value="replied">Replied</option>
+                        </select>
+                        {deleteConfirm === msg.id ? (
+                          <div className="flex gap-1">
+                            <Button
+                              data-testid={`confirm-delete-message-${msg.id}`}
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => deleteMessage.mutate(msg.id)}
+                              disabled={deleteMessage.isPending}
+                            >
+                              Yes
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setDeleteConfirm(null)}>
+                              No
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            data-testid={`delete-message-${msg.id}`}
+                            size="sm"
+                            variant="outline"
+                            className="text-red-500 hover:text-red-700"
+                            onClick={() => setDeleteConfirm(msg.id)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <Dialog open={!!selectedMessage} onOpenChange={(open) => !open && setSelectedMessage(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 text-primary" />
+              Message Details
+            </DialogTitle>
+          </DialogHeader>
+          {selectedMessage && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-start gap-2">
+                  <User className="h-4 w-4 text-gray-400 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-xs text-gray-500">Name</p>
+                    <p className="font-medium text-gray-900" data-testid="text-message-name">{selectedMessage.name}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Mail className="h-4 w-4 text-gray-400 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-xs text-gray-500">Email</p>
+                    <p className="font-medium text-gray-900 break-all" data-testid="text-message-email">{selectedMessage.email}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Phone className="h-4 w-4 text-gray-400 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-xs text-gray-500">Phone</p>
+                    <p className="font-medium text-gray-900" data-testid="text-message-phone">{selectedMessage.phone || "Not provided"}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Calendar className="h-4 w-4 text-gray-400 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-xs text-gray-500">Date</p>
+                    <p className="font-medium text-gray-900" data-testid="text-message-date">
+                      {new Date(selectedMessage.createdAt).toLocaleDateString()}{" "}
+                      {new Date(selectedMessage.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {selectedMessage.subject && (
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Subject</p>
+                  <p className="font-medium text-gray-900" data-testid="text-message-subject">{selectedMessage.subject}</p>
+                </div>
+              )}
+
+              <div>
+                <p className="text-xs text-gray-500 mb-1">Message</p>
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
+                  <p className="text-gray-900 whitespace-pre-wrap" data-testid="text-message-body">{selectedMessage.message}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500">Status:</span>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[selectedMessage.status] || statusColors.new}`}>
+                    {selectedMessage.status}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  {selectedMessage.status !== "read" && (
+                    <Button
+                      data-testid="button-mark-read"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        updateStatus.mutate({ id: selectedMessage.id, status: "read" });
+                        setSelectedMessage({ ...selectedMessage, status: "read" });
+                      }}
+                    >
+                      <Eye className="h-3 w-3 mr-1" /> Mark as Read
+                    </Button>
+                  )}
+                  {selectedMessage.status !== "replied" && (
+                    <Button
+                      data-testid="button-mark-replied"
+                      size="sm"
+                      className="bg-green-500 hover:bg-green-600 text-white"
+                      onClick={() => {
+                        updateStatus.mutate({ id: selectedMessage.id, status: "replied" });
+                        setSelectedMessage({ ...selectedMessage, status: "replied" });
+                      }}
+                    >
+                      <Check className="h-3 w-3 mr-1" /> Mark as Replied
+                    </Button>
+                  )}
+                  <Button
+                    data-testid="button-delete-from-modal"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => deleteMessage.mutate(selectedMessage.id)}
+                    disabled={deleteMessage.isPending}
+                  >
+                    <Trash2 className="h-3 w-3 mr-1" /> Delete
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 function BroadcastDialog() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -1051,6 +1369,7 @@ export default function Admin() {
     trainers: <TrainersTab />,
     memberships: <MembershipsTab />,
     leads: <LeadsTab />,
+    messages: <MessagesTab />,
   };
 
   return (
