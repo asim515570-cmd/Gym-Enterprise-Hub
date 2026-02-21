@@ -4,12 +4,14 @@ import passport from "passport";
 import { storage } from "./storage";
 import { setupAuth, hashPassword } from "./auth";
 import { insertUserSchema, loginSchema, insertContactMessageSchema } from "@shared/schema";
+import { registerChatRoutes } from "./replit_integrations/chat";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   setupAuth(app);
+  registerChatRoutes(app);
 
   // Auth routes
   app.post("/api/auth/register", async (req, res) => {
