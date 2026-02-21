@@ -5,7 +5,7 @@ Enterprise-level gym website for "ELITE POWER GYM" featuring membership manageme
 
 ## Recent Changes
 - 2026-02-21: Added email notification system for payment verification
-  - Nodemailer with Outlook SMTP (smtp.office365.com, port 587)
+  - Nodemailer with Gmail SMTP (service: gmail)
   - Branded HTML email templates matching Elite Power Gym design
   - Payment submitted → admin email notification
   - Payment approved → user email with membership dates
