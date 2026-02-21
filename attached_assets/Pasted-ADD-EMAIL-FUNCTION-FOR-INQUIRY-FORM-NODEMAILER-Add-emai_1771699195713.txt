@@ -1,0 +1,129 @@
+ADD EMAIL FUNCTION FOR INQUIRY FORM (NODEMAILER)
+
+Add email notification system to the inquiry form submission.
+
+When user submits the “Inquire Now” form:
+
+Save lead in MongoDB.
+
+Send email notification to admin.
+
+Do not break submission if email fails.
+
+Log proper error in console.
+
+1️⃣ Install Dependency
+
+Install Nodemailer:
+
+npm install nodemailer
+2️⃣ Environment Variables
+
+Add to .env file:
+
+For Gmail:
+
+EMAIL_USER=yourgmail@gmail.com
+
+EMAIL_PASS=your_app_password
+
+Do NOT use normal password.
+Use Gmail App Password.
+
+3️⃣ Create Email Transporter
+
+In backend:
+
+const nodemailer = require("nodemailer");
+
+const transporter = nodemailer.createTransport({
+  host: "smtp.gmail.com",
+  port: 587,
+  secure: false,
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
+4️⃣ Modify POST /api/leads Route
+
+After saving lead in database:
+
+Add this:
+
+try {
+  await transporter.sendMail({
+    from: `"Elite Power Gym" <${process.env.EMAIL_USER}>`,
+    to: process.env.EMAIL_USER,
+    subject: "New Gym Inquiry Received",
+    html: `
+      <h2>New Inquiry</h2>
+      <p><strong>Name:</strong> ${name}</p>
+      <p><strong>Email:</strong> ${email}</p>
+      <p><strong>Phone:</strong> ${phone}</p>
+      <p><strong>Age:</strong> ${age}</p>
+      <p><strong>Weight:</strong> ${weight}</p>
+      <p><strong>Goal:</strong> ${goal}</p>
+      <p><strong>Service:</strong> ${service}</p>
+      <p><strong>Preferred Time:</strong> ${preferredTime}</p>
+    `,
+  });
+} catch (err) {
+  console.error("Email sending failed:", err);
+}
+
+Important:
+
+Email error should NOT stop API response.
+
+5️⃣ Optional – Send Confirmation Email To User
+
+Add second sendMail:
+
+await transporter.sendMail({
+  from: `"Elite Power Gym" <${process.env.EMAIL_USER}>`,
+  to: email,
+  subject: "We Received Your Inquiry",
+  html: `
+    <h2>Thank You ${name}</h2>
+    <p>We have received your inquiry.</p>
+    <p>Our team will contact you within 24 hours.</p>
+  `,
+});
+
+Wrap inside try/catch.
+
+6️⃣ Add Console Logs
+
+Add:
+
+console.log("Email sent successfully");
+
+So we can confirm in Replit console.
+
+7️⃣ Security
+
+Never expose EMAIL_PASS in frontend
+
+Never hardcode password
+
+Use process.env only
+
+System behavior after this:
+
+User submits form
+→ Lead saved
+→ Admin gets email
+→ User optionally gets confirmation
+→ If email fails, system still works
+
+Now important.
+
+Before testing:
+
+Make sure:
+
+✔ Gmail 2-step verification ON
+✔ App password generated
+✔ Correct .env values
+✔ Server restarted after adding .env

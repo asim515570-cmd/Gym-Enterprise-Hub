@@ -6,7 +6,7 @@ import { setupAuth, hashPassword } from "./auth";
 import { insertUserSchema, loginSchema, insertContactMessageSchema, insertLeadSchema } from "@shared/schema";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
-import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, sendNewMessageNotification, verifyConnection } from "./emailService";
+import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, sendNewMessageNotification, sendNewLeadNotification, verifyConnection } from "./emailService";
 
 const emailRateLimit = new Map<number, number[]>();
 function checkEmailRateLimit(userId: number): boolean {
@@ -755,6 +755,25 @@ export async function registerRoutes(
       }
 
       const lead = await storage.createLead(parsed.data);
+
+      try {
+        const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_EMAIL;
+        if (adminEmail) {
+          await sendNewLeadNotification(adminEmail, {
+            name: parsed.data.name,
+            email: parsed.data.email,
+            phone: parsed.data.phone,
+            age: parsed.data.age ?? undefined,
+            weight: parsed.data.weight ?? undefined,
+            goal: parsed.data.goal,
+            service: parsed.data.service,
+            preferredTime: parsed.data.preferredTime,
+          });
+        }
+      } catch (emailErr: any) {
+        console.error("Lead email notification error:", emailErr.message);
+      }
+
       return res.status(201).json(lead);
     } catch (err: any) {
       console.error("Lead creation error:", err);

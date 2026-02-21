@@ -228,6 +228,43 @@ export async function sendNewMessageNotification(
   }
 }
 
+export async function sendNewLeadNotification(
+  adminEmail: string,
+  data: { name: string; email: string; phone: string; age?: number; weight?: number; goal: string; service: string; preferredTime: string }
+) {
+  const subject = "New Gym Inquiry Received";
+  const html = emailWrapper(`
+    <h2 style="font-family:'Oswald',Arial,sans-serif;color:#1f2937;margin:0 0 20px;font-size:22px;">New Inquiry Received</h2>
+    <p style="color:#4b5563;margin:0 0 20px;line-height:1.6;">A new inquiry has been submitted through the website.</p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;border-radius:8px;padding:20px;margin-bottom:20px;">
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Name</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.name}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Email</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.email}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Phone</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.phone}</td></tr>
+      ${data.age ? `<tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Age</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.age}</td></tr>` : ""}
+      ${data.weight ? `<tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Weight</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.weight} kg</td></tr>` : ""}
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Goal</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.goal}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Service</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.service}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Preferred Time</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.preferredTime}</td></tr>
+    </table>
+    <div style="text-align:center;margin-top:25px;">
+      <a href="${getAppUrl()}/admin" style="display:inline-block;background-color:#3B82F6;color:#ffffff;padding:12px 30px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">View in Admin Panel</a>
+    </div>
+  `);
+
+  try {
+    console.log(`[Email] Sending new lead notification to ${adminEmail}`);
+    await transporter.sendMail({
+      from: `"Elite Power Gym" <${process.env.SMTP_EMAIL}>`,
+      to: adminEmail,
+      subject,
+      html,
+    });
+    console.log(`[Email] New lead notification sent successfully to ${adminEmail}`);
+  } catch (error: any) {
+    console.error(`[Email] Failed to send new lead notification:`, error.message);
+  }
+}
+
 export async function sendPaymentRejectedEmail(
   userEmail: string,
   data: {
