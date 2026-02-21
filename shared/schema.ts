@@ -71,8 +71,11 @@ export const contactMessages = pgTable("contact_messages", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull(),
+  phone: text("phone"),
   subject: text("subject").notNull(),
   message: text("message").notNull(),
+  status: text("status").default("new"),
+  replied: boolean("replied").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -159,7 +162,7 @@ export const insertTrainerSchema = createInsertSchema(trainers).omit({ id: true 
 export const insertClassSchema = createInsertSchema(classes).omit({ id: true });
 export const insertMembershipPlanSchema = createInsertSchema(membershipPlans).omit({ id: true });
 export const insertProductSchema = createInsertSchema(products).omit({ id: true });
-export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ id: true, createdAt: true });
+export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ id: true, createdAt: true, status: true, replied: true });
 export const insertClassBookingSchema = createInsertSchema(classBookings).omit({ id: true, createdAt: true });
 export const insertWeightHistorySchema = createInsertSchema(weightHistory).omit({ id: true, recordedAt: true });
 export const insertCheckupSchema = createInsertSchema(checkups).omit({ id: true, createdAt: true });

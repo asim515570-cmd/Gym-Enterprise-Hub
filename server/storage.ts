@@ -50,6 +50,10 @@ export interface IStorage {
   createProduct(product: InsertProduct): Promise<Product>;
 
   createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
+  getAllContactMessages(): Promise<ContactMessage[]>;
+  getContactMessage(id: number): Promise<ContactMessage | undefined>;
+  updateContactMessageStatus(id: number, status: string): Promise<ContactMessage | undefined>;
+  deleteContactMessage(id: number): Promise<void>;
 
   createClassBooking(booking: InsertClassBooking): Promise<ClassBooking>;
   getBookingsByUser(userId: number): Promise<ClassBooking[]>;
@@ -199,6 +203,28 @@ export class DatabaseStorage implements IStorage {
   async createContactMessage(message: InsertContactMessage): Promise<ContactMessage> {
     const [created] = await db.insert(contactMessages).values(message).returning();
     return created;
+  }
+
+  async getAllContactMessages(): Promise<ContactMessage[]> {
+    return db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
+  }
+
+  async getContactMessage(id: number): Promise<ContactMessage | undefined> {
+    const [msg] = await db.select().from(contactMessages).where(eq(contactMessages.id, id));
+    return msg;
+  }
+
+  async updateContactMessageStatus(id: number, status: string): Promise<ContactMessage | undefined> {
+    const updateData: any = { status };
+    if (status === "replied") {
+      updateData.replied = true;
+    }
+    const [updated] = await db.update(contactMessages).set(updateData).where(eq(contactMessages.id, id)).returning();
+    return updated;
+  }
+
+  async deleteContactMessage(id: number): Promise<void> {
+    await db.delete(contactMessages).where(eq(contactMessages.id, id));
   }
 
   async createClassBooking(booking: InsertClassBooking): Promise<ClassBooking> {

@@ -195,6 +195,39 @@ export async function sendPaymentApprovedEmail(
   }
 }
 
+export async function sendNewMessageNotification(
+  adminEmail: string,
+  data: { name: string; email: string; message: string }
+) {
+  const subject = "New Website Message Received";
+  const preview = data.message.length > 100 ? data.message.substring(0, 100) + "..." : data.message;
+  const html = emailWrapper(`
+    <h2 style="font-family:'Oswald',Arial,sans-serif;color:#1f2937;margin:0 0 20px;font-size:22px;">New Contact Message</h2>
+    <p style="color:#4b5563;margin:0 0 20px;line-height:1.6;">You have received a new message from your website contact form.</p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;border-radius:8px;padding:20px;margin-bottom:20px;">
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Name</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.name}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Email</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.email}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;vertical-align:top;">Message Preview</td><td style="padding:8px 12px;color:#1f2937;font-size:14px;line-height:1.5;">${preview}</td></tr>
+    </table>
+    <div style="text-align:center;margin-top:25px;">
+      <a href="${getAppUrl()}/admin" style="display:inline-block;background-color:#3B82F6;color:#ffffff;padding:12px 30px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">View in Admin Panel</a>
+    </div>
+  `);
+
+  try {
+    console.log(`[Email] Sending new message notification to ${adminEmail}`);
+    await transporter.sendMail({
+      from: `"Elite Power Gym" <${process.env.SMTP_EMAIL}>`,
+      to: adminEmail,
+      subject,
+      html,
+    });
+    console.log(`[Email] New message notification sent successfully to ${adminEmail}`);
+  } catch (error: any) {
+    console.error(`[Email] Failed to send new message notification:`, error.message);
+  }
+}
+
 export async function sendPaymentRejectedEmail(
   userEmail: string,
   data: {

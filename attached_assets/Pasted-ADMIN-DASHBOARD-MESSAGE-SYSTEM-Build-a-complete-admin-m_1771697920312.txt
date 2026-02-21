@@ -1,0 +1,168 @@
+ADMIN DASHBOARD MESSAGE SYSTEM
+
+Build a complete admin message management system for Elite Power Gym.
+
+When a user submits the “Send a Message” form, the message must:
+
+Be saved in MongoDB.
+
+Appear inside the Admin Dashboard.
+
+Be manageable by admin (read, reply, delete).
+
+1️⃣ Database Model
+
+Create Message model:
+
+name (string, required)
+
+email (string, required)
+
+phone (string, optional)
+
+message (text, required)
+
+service (string, optional)
+
+status (string, default: "new")
+
+createdAt (date)
+
+replied (boolean, default: false)
+
+2️⃣ Backend Route
+
+Create API route:
+
+POST /api/messages
+
+When user submits form:
+
+Validate inputs
+
+Save message in database
+
+Return success response
+
+Do NOT expose internal errors
+
+3️⃣ Admin Dashboard Section
+
+Create new section in Admin Panel:
+
+Sidebar item:
+“Messages”
+
+Route:
+/admin/messages
+
+4️⃣ Admin Messages Page Layout
+
+Display messages in table format:
+
+Columns:
+
+Name
+
+Email
+
+Phone
+
+Date
+
+Status (New / Read / Replied)
+
+Actions
+
+If status = "new"
+Show badge in blue or green.
+
+5️⃣ Message Detail View
+
+When admin clicks message:
+
+Open modal or separate page showing:
+
+Full name
+
+Email
+
+Phone
+
+Service
+
+Full message
+
+Date
+
+Add buttons:
+
+Mark as Read
+
+Delete
+
+Reply (optional future feature)
+
+6️⃣ Status Handling
+
+When admin opens message:
+
+Automatically change status from:
+"new" → "read"
+
+If reply sent:
+Status becomes:
+"replied"
+
+7️⃣ Optional Email Notification
+
+When new message arrives:
+
+Send email notification to admin:
+
+Subject:
+New Website Message Received
+
+Include:
+Name
+Email
+Message preview
+
+8️⃣ UI Requirements
+
+Light theme
+
+Clean table
+
+Rounded corners
+
+Soft shadows
+
+Responsive layout
+
+Mobile friendly
+
+Search bar
+
+Filter by status
+
+9️⃣ Security
+
+Protect /admin/messages route
+
+Only admin role can access
+
+Use JWT authentication
+
+Validate API requests
+
+10️⃣ User Side Behavior
+
+After form submission:
+
+Show success message:
+
+“Thank you. Your message has been received. We will contact you shortly.”
+
+Do NOT redirect.
+Do NOT show admin data to user.

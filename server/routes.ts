@@ -6,7 +6,7 @@ import { setupAuth, hashPassword } from "./auth";
 import { insertUserSchema, loginSchema, insertContactMessageSchema, insertLeadSchema } from "@shared/schema";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
-import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, verifyConnection } from "./emailService";
+import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, sendNewMessageNotification, verifyConnection } from "./emailService";
 
 const emailRateLimit = new Map<number, number[]>();
 function checkEmailRateLimit(userId: number): boolean {
@@ -158,6 +158,20 @@ export async function registerRoutes(
       return res.status(400).json({ message: parsed.error.issues[0].message });
     }
     const message = await storage.createContactMessage(parsed.data);
+
+    try {
+      const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_EMAIL;
+      if (adminEmail) {
+        sendNewMessageNotification(adminEmail, {
+          name: parsed.data.name,
+          email: parsed.data.email,
+          message: parsed.data.message,
+        }).catch(err => console.error("[Email] Background send error:", err));
+      }
+    } catch (err) {
+      console.error("[Email] Failed to send new message notification:", err);
+    }
+
     return res.status(201).json({ message: "Message sent successfully", id: message.id });
   });
 
@@ -477,6 +491,64 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error("Admin error:", err);
       return res.status(500).json({ message: "Failed to delete trainer" });
+    }
+  });
+
+  // Admin Contact Messages
+  app.get("/api/admin/messages", requireAdmin, async (_req, res) => {
+    try {
+      const messages = await storage.getAllContactMessages();
+      return res.json(messages);
+    } catch (err: any) {
+      console.error("Admin error:", err);
+      return res.status(500).json({ message: "Failed to get messages" });
+    }
+  });
+
+  app.get("/api/admin/messages/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const msg = await storage.getContactMessage(id);
+      if (!msg) return res.status(404).json({ message: "Message not found" });
+
+      if (msg.status === "new") {
+        const updated = await storage.updateContactMessageStatus(id, "read");
+        return res.json(updated);
+      }
+
+      return res.json(msg);
+    } catch (err: any) {
+      console.error("Admin error:", err);
+      return res.status(500).json({ message: "Failed to get message" });
+    }
+  });
+
+  app.put("/api/admin/messages/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status } = req.body;
+
+      if (!status || !["new", "read", "replied"].includes(status)) {
+        return res.status(400).json({ message: "Status must be one of: new, read, replied" });
+      }
+
+      const updated = await storage.updateContactMessageStatus(id, status);
+      if (!updated) return res.status(404).json({ message: "Message not found" });
+
+      return res.json(updated);
+    } catch (err: any) {
+      console.error("Admin error:", err);
+      return res.status(500).json({ message: "Failed to update message status" });
+    }
+  });
+
+  app.delete("/api/admin/messages/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteContactMessage(parseInt(req.params.id));
+      return res.json({ message: "Message deleted" });
+    } catch (err: any) {
+      console.error("Admin error:", err);
+      return res.status(500).json({ message: "Failed to delete message" });
     }
   });
 
