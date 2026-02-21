@@ -36,7 +36,7 @@ export const SERVICES = [
 export const TRAINERS = [
   {
     id: 1,
-    name: "Alex 'The Hammer' Sterling",
+    name: "Ahmed Khan",
     role: "Head Strength Coach",
     specialty: "Powerlifting & Hypertrophy",
     image: "/images/trainer_1.jpg",
@@ -44,7 +44,7 @@ export const TRAINERS = [
   },
   {
     id: 2,
-    name: "Sarah Jenkins",
+    name: "Bilal Hussain",
     role: "HIIT & Cardio Specialist",
     specialty: "Endurance & Fat Loss",
     image: "/images/trainer_2.jpg",
@@ -52,7 +52,7 @@ export const TRAINERS = [
   },
   {
     id: 3,
-    name: "Marcus Thorne",
+    name: "Usman Raza",
     role: "Performance Coach",
     specialty: "Athletic Conditioning",
     image: "/images/trainer_3.jpg",

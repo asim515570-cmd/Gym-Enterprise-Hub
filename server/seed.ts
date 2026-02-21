@@ -35,21 +35,21 @@ export async function seedDatabase() {
 
   await db.insert(trainers).values([
     {
-      name: "Alex 'The Hammer' Sterling",
+      name: "Ahmed Khan",
       role: "Head Strength Coach",
       specialty: "Powerlifting & Hypertrophy",
       bio: "Former competitive bodybuilder with 15 years of experience in sculpting elite physiques.",
       image: "/images/trainer_1.jpg",
     },
     {
-      name: "Sarah Jenkins",
+      name: "Bilal Hussain",
       role: "HIIT & Cardio Specialist",
       specialty: "Endurance & Fat Loss",
       bio: "Certified CrossFit coach helping you push past your limits and discover your true potential.",
       image: "/images/trainer_2.jpg",
     },
     {
-      name: "Marcus Thorne",
+      name: "Usman Raza",
       role: "Performance Coach",
       specialty: "Athletic Conditioning",
       bio: "Specializes in sports-specific training to improve speed, agility, and explosive power.",
