@@ -135,12 +135,12 @@ export default function Dashboard() {
   const isApproved = user.admissionStatus === "approved";
   const currentDate = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
-  const unreadCount = notifications.filter((n: any) => !n.read).length;
+  const unreadCount = (notifications || []).filter((n: any) => !n.read).length;
 
   const activePlan = activeSub && plans.length > 0 ? plans.find((p: any) => p.id === activeSub.planId) : null;
   const daysRemaining = activeSub?.endDate ? Math.max(0, Math.ceil((new Date(activeSub.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
 
-  const last10Weights = (weightHistory as any[]).slice(-10);
+  const last10Weights = ((weightHistory || []) as any[]).slice(-10);
   const weightValues = last10Weights.map((w: any) => parseFloat(w.weight));
   const maxWeight = weightValues.length > 0 ? Math.max(...weightValues) : 100;
   const minWeight = weightValues.length > 0 ? Math.min(...weightValues) : 0;
