@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Scale, Activity, CreditCard, ShieldCheck, LogOut, Bell, Bot,
   Calendar, Users, ShoppingBag, AlertCircle, TrendingUp, ChevronRight, User,
-  Clock, XCircle
+  Clock, XCircle, Package, CheckCircle2
 } from "lucide-react";
 
 async function apiFetch(url: string, options?: RequestInit) {
@@ -36,6 +36,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
 
   const [newWeight, setNewWeight] = useState("");
+  const [newHeight, setNewHeight] = useState("");
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileData, setProfileData] = useState({ fitnessGoal: "", emergencyContact: "" });
 
@@ -84,16 +85,25 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: shopOrders = [] } = useQuery({
+    queryKey: ["shop-orders-mine"],
+    queryFn: () => apiFetch("/api/shop-orders/mine"),
+    enabled: !!user,
+  });
+
   const weightMutation = useMutation({
-    mutationFn: (weight: string) => apiFetch("/api/user/profile", {
-      method: "PUT",
-      body: JSON.stringify({ weight: parseFloat(weight), height: user?.height ? parseFloat(user.height) : undefined }),
-    }),
+    mutationFn: ({ weight, height }: { weight: string; height?: string }) => {
+      const body: any = { weight: parseFloat(weight) };
+      const h = height || (user?.height ? String(user.height) : undefined);
+      if (h) body.height = parseFloat(h);
+      return apiFetch("/api/user/profile", { method: "PUT", body: JSON.stringify(body) });
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);
       queryClient.invalidateQueries({ queryKey: ["weight-history"] });
       setNewWeight("");
-      toast({ title: "Weight Updated", description: "Your weight has been logged successfully." });
+      setNewHeight("");
+      toast({ title: "Weight Updated", description: "Your weight and BMI have been updated." });
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to update weight.", variant: "destructive" });
@@ -313,23 +323,51 @@ export default function Dashboard() {
 
                 <motion.div custom={5} variants={fadeIn} initial="hidden" animate="visible"
                   className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-update-weight">
-                  <h3 className="text-lg font-heading font-bold text-gray-900 mb-4">Update Weight</h3>
-                  <div className="flex gap-3">
-                    <Input
-                      type="number"
-                      placeholder="Weight in kg"
-                      value={newWeight}
-                      onChange={(e) => setNewWeight(e.target.value)}
-                      className="bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-lg flex-1"
-                      data-testid="input-new-weight"
-                    />
+                  <h3 className="text-lg font-heading font-bold text-gray-900 mb-4">Update Weight & BMI</h3>
+                  <div className="space-y-3">
+                    <div className="flex gap-3">
+                      <Input
+                        type="number"
+                        placeholder="Weight (kg)"
+                        value={newWeight}
+                        onChange={(e) => setNewWeight(e.target.value)}
+                        className="bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-lg flex-1"
+                        data-testid="input-new-weight"
+                      />
+                      <Input
+                        type="number"
+                        placeholder={user.height ? `Height (${user.height} cm)` : "Height (cm)"}
+                        value={newHeight}
+                        onChange={(e) => setNewHeight(e.target.value)}
+                        className="bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-lg flex-1"
+                        data-testid="input-new-height"
+                      />
+                    </div>
+                    {newWeight && (newHeight || user.height) && (() => {
+                      const w = parseFloat(newWeight);
+                      const h = parseFloat(newHeight || String(user.height)) / 100;
+                      if (w > 0 && h > 0) {
+                        const bmi = (w / (h * h)).toFixed(1);
+                        const bmiVal = parseFloat(bmi);
+                        const cat = bmiVal < 18.5 ? "Underweight" : bmiVal < 25 ? "Normal" : bmiVal < 30 ? "Overweight" : "Obese";
+                        const color = cat === "Normal" ? "text-green-600" : cat === "Underweight" ? "text-amber-600" : cat === "Overweight" ? "text-orange-600" : "text-red-600";
+                        return (
+                          <div className="flex items-center gap-2 text-sm bg-gray-50 rounded-lg p-3">
+                            <span className="text-gray-500">Calculated BMI:</span>
+                            <span className="font-bold text-gray-900">{bmi}</span>
+                            <span className={`font-bold ${color}`}>({cat})</span>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
                     <Button
-                      onClick={() => newWeight && weightMutation.mutate(newWeight)}
+                      onClick={() => newWeight && weightMutation.mutate({ weight: newWeight, height: newHeight || undefined })}
                       disabled={!newWeight || weightMutation.isPending}
-                      className="rounded-lg h-11 px-6"
+                      className="rounded-lg h-11 w-full"
                       data-testid="button-log-weight"
                     >
-                      {weightMutation.isPending ? "Logging..." : "Log Weight"}
+                      {weightMutation.isPending ? "Updating..." : "Update Weight & BMI"}
                     </Button>
                   </div>
                 </motion.div>
@@ -412,6 +450,47 @@ export default function Dashboard() {
                 </motion.div>
               </div>
             </div>
+
+            {(shopOrders as any[]).length > 0 && (
+              <motion.div custom={7} variants={fadeIn} initial="hidden" animate="visible"
+                className="bg-white shadow-lg rounded-xl border border-gray-100 p-6 mb-8" data-testid="card-order-history">
+                <h3 className="text-lg font-heading font-bold text-gray-900 mb-4 flex items-center gap-2">
+                  <Package className="h-5 w-5 text-primary" /> Order History
+                </h3>
+                <div className="space-y-3">
+                  {(shopOrders as any[]).slice(0, 5).map((order: any) => {
+                    let parsedProducts: any[] = [];
+                    try { parsedProducts = JSON.parse(order.products); } catch {}
+                    const statusColors: Record<string, string> = {
+                      pending: "bg-yellow-100 text-yellow-700",
+                      approved: "bg-green-100 text-green-700",
+                      rejected: "bg-red-100 text-red-700",
+                    };
+                    return (
+                      <div key={order.id} data-testid={`order-row-${order.id}`} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-bold text-gray-900">Order #{order.id}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[order.status] || statusColors.pending}`}>
+                              {order.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            {parsedProducts.map((p: any) => `${p.name} x${p.quantity}`).join(", ")}
+                          </p>
+                          <p className="text-xs text-gray-400 mt-1">
+                            {new Date(order.createdAt).toLocaleDateString()} via {order.paymentMethod}
+                          </p>
+                        </div>
+                        <div className="text-right ml-4">
+                          <p className="font-bold text-gray-900">${parseFloat(order.totalAmount).toFixed(2)}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
 
             <motion.div custom={7} variants={fadeIn} initial="hidden" animate="visible"
               className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-profile">

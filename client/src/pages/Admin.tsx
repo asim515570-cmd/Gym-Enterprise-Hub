@@ -31,6 +31,9 @@ import {
   MessageSquare,
   Calendar,
   User,
+  ShoppingBag,
+  Package,
+  Image,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +64,7 @@ const tabs = [
   { id: "users", label: "Users", icon: Users },
   { id: "admissions", label: "Admissions", icon: UserCheck },
   { id: "payments", label: "Payments", icon: DollarSign },
+  { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "trainers", label: "Trainers", icon: Dumbbell },
   { id: "memberships", label: "Memberships", icon: Crown },
   { id: "leads", label: "Leads", icon: UserPlus },
@@ -1276,6 +1280,202 @@ function MessagesTab() {
   );
 }
 
+function OrdersTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [rejectNote, setRejectNote] = useState("");
+
+  const { data: orders } = useQuery({
+    queryKey: ["admin", "shop-orders"],
+    queryFn: () => adminFetch("/api/admin/shop-orders"),
+  });
+
+  const updateOrder = useMutation({
+    mutationFn: ({ id, status, adminNote }: { id: number; status: string; adminNote?: string }) =>
+      adminFetch(`/api/admin/shop-orders/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status, adminNote }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "shop-orders"] });
+      toast({ title: "Success", description: "Order updated" });
+      setSelectedOrder(null);
+      setRejectNote("");
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const statusColors: Record<string, string> = {
+    pending: "bg-yellow-100 text-yellow-700",
+    approved: "bg-green-100 text-green-700",
+    rejected: "bg-red-100 text-red-700",
+  };
+
+  const filtered = (orders || [])
+    .filter((o: any) => {
+      const matchesStatus = statusFilter === "all" || o.status === statusFilter;
+      const matchesSearch = !searchQuery ||
+        o.userName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        o.userEmail?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        o.transactionId?.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesStatus && matchesSearch;
+    });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-4 items-center">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            data-testid="input-order-search"
+            placeholder="Search by name, email, or transaction ID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <select
+          data-testid="select-order-status-filter"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <span className="text-sm text-gray-500">
+          {filtered.length} order{filtered.length !== 1 ? "s" : ""}
+        </span>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-8 text-center">
+          <Package className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-500">No orders found</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map((order: any) => {
+            let parsedProducts: any[] = [];
+            try { parsedProducts = JSON.parse(order.products); } catch {}
+            return (
+              <div key={order.id} data-testid={`order-card-${order.id}`} className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
+                  <div>
+                    <div className="flex items-center gap-3 mb-1">
+                      <h4 className="font-bold text-gray-900">Order #{order.id}</h4>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[order.status] || statusColors.pending}`}>
+                        {order.status}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-600">{order.userName} ({order.userEmail})</p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {new Date(order.createdAt).toLocaleDateString()} {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xl font-bold text-gray-900">${parseFloat(order.totalAmount).toFixed(2)}</p>
+                    <p className="text-sm text-gray-500">{order.paymentMethod}</p>
+                    <p className="text-xs text-gray-500">TxID: {order.transactionId}</p>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                  <p className="text-xs font-semibold text-gray-500 mb-2">Products</p>
+                  <div className="space-y-1">
+                    {parsedProducts.map((p: any, idx: number) => (
+                      <div key={idx} className="flex justify-between text-sm">
+                        <span className="text-gray-700">{p.name} x{p.quantity}</span>
+                        <span className="font-medium text-gray-900">${(p.price * p.quantity).toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  {order.screenshotUrl && (
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" size="sm" className="gap-1">
+                          <Image className="h-3 w-3" /> View Screenshot
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-lg">
+                        <DialogHeader>
+                          <DialogTitle>Payment Screenshot</DialogTitle>
+                        </DialogHeader>
+                        <img
+                          src={order.screenshotUrl}
+                          alt="Payment screenshot"
+                          className="w-full rounded-lg"
+                        />
+                      </DialogContent>
+                    </Dialog>
+                  )}
+
+                  {order.status === "pending" && (
+                    <>
+                      <Button
+                        data-testid={`approve-order-${order.id}`}
+                        size="sm"
+                        className="bg-green-500 hover:bg-green-600 text-white gap-1"
+                        onClick={() => updateOrder.mutate({ id: order.id, status: "approved" })}
+                        disabled={updateOrder.isPending}
+                      >
+                        <Check className="h-3 w-3" /> Approve
+                      </Button>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button
+                            data-testid={`reject-order-${order.id}`}
+                            size="sm"
+                            variant="destructive"
+                            className="gap-1"
+                          >
+                            <X className="h-3 w-3" /> Reject
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Reject Order #{order.id}</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <Textarea
+                              placeholder="Reason for rejection (optional)"
+                              value={rejectNote}
+                              onChange={(e) => setRejectNote(e.target.value)}
+                              rows={3}
+                            />
+                            <Button
+                              variant="destructive"
+                              className="w-full"
+                              onClick={() => updateOrder.mutate({ id: order.id, status: "rejected", adminNote: rejectNote })}
+                              disabled={updateOrder.isPending}
+                            >
+                              Confirm Rejection
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BroadcastDialog() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -1366,6 +1566,7 @@ export default function Admin() {
     users: <UsersTab />,
     admissions: <AdmissionsTab />,
     payments: <PaymentsTab />,
+    orders: <OrdersTab />,
     trainers: <TrainersTab />,
     memberships: <MembershipsTab />,
     leads: <LeadsTab />,

@@ -3,7 +3,7 @@ import { db } from "./db";
 import {
   users, trainers, classes, membershipPlans, products, contactMessages, classBookings,
   weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback,
-  manualPayments, notificationLogs, leads,
+  manualPayments, notificationLogs, leads, shopOrders,
   type User, type InsertUser,
   type Trainer, type InsertTrainer,
   type GymClass, type InsertClass,
@@ -20,6 +20,7 @@ import {
   type ManualPayment, type InsertManualPayment,
   type NotificationLog, type InsertNotificationLog,
   type Lead, type InsertLead,
+  type ShopOrder, type InsertShopOrder,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -97,6 +98,13 @@ export interface IStorage {
   getAllLeads(): Promise<Lead[]>;
   deleteLead(id: number): Promise<void>;
   updateLeadStatus(id: number, status: string): Promise<Lead | undefined>;
+
+  createShopOrder(data: InsertShopOrder): Promise<ShopOrder>;
+  getShopOrdersByUser(userId: number): Promise<ShopOrder[]>;
+  getAllShopOrders(): Promise<ShopOrder[]>;
+  getShopOrderById(id: number): Promise<ShopOrder | undefined>;
+  updateShopOrder(id: number, data: Partial<ShopOrder>): Promise<ShopOrder | undefined>;
+  getProduct(id: number): Promise<Product | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -378,6 +386,34 @@ export class DatabaseStorage implements IStorage {
   async updateLeadStatus(id: number, status: string): Promise<Lead | undefined> {
     const [updated] = await db.update(leads).set({ status }).where(eq(leads.id, id)).returning();
     return updated;
+  }
+
+  async createShopOrder(data: InsertShopOrder): Promise<ShopOrder> {
+    const [created] = await db.insert(shopOrders).values(data).returning();
+    return created;
+  }
+
+  async getShopOrdersByUser(userId: number): Promise<ShopOrder[]> {
+    return db.select().from(shopOrders).where(eq(shopOrders.userId, userId)).orderBy(desc(shopOrders.createdAt));
+  }
+
+  async getAllShopOrders(): Promise<ShopOrder[]> {
+    return db.select().from(shopOrders).orderBy(desc(shopOrders.createdAt));
+  }
+
+  async getShopOrderById(id: number): Promise<ShopOrder | undefined> {
+    const [order] = await db.select().from(shopOrders).where(eq(shopOrders.id, id));
+    return order;
+  }
+
+  async updateShopOrder(id: number, data: Partial<ShopOrder>): Promise<ShopOrder | undefined> {
+    const [updated] = await db.update(shopOrders).set(data).where(eq(shopOrders.id, id)).returning();
+    return updated;
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product;
   }
 }
 

@@ -1,0 +1,202 @@
+ADD BMI + FIX SHOP CART + MANUAL PAYMENT SYSTEM
+
+Upgrade the Elite Power Gym system with the following features:
+
+1️⃣ ADD BMI CALCULATOR
+Requirements
+
+When a user enters:
+
+Weight (kg)
+
+Height (cm)
+
+The system must automatically calculate BMI.
+
+Formula
+
+BMI = weight / (height in meters × height in meters)
+
+Convert height from cm to meters before calculation.
+
+Show on UI
+
+Display:
+
+BMI value (2 decimal places)
+
+BMI category
+
+Categories:
+
+Below 18.5 → Underweight
+
+18.5 – 24.9 → Normal
+
+25 – 29.9 → Overweight
+
+30+ → Obese
+
+Use color indicators:
+
+Green = Normal
+
+Orange = Overweight
+
+Red = Obese
+
+Backend
+
+Save in database:
+
+bmi
+
+bmiCategory
+
+Add these fields to Lead or User model.
+
+2️⃣ FIX SHOP – ADD TO CART SYSTEM
+
+Currently, “Add to Cart” must properly store items.
+
+Implement a persistent cart system.
+
+Cart Behavior
+
+When user clicks “Add to Cart”:
+
+Product must be added to cart.
+
+Cart icon must update count.
+
+Cart must persist (localStorage or database).
+
+On refresh, cart must remain.
+
+If user is logged in:
+Store cart in database (recommended).
+
+If guest:
+Store in localStorage.
+
+3️⃣ CHECKOUT PAGE
+
+Create proper checkout page that:
+
+Lists cart items
+
+Shows total amount
+
+Allows quantity change
+
+Allows item removal
+
+4️⃣ MANUAL PAYMENT SYSTEM (Pakistan Methods)
+
+On checkout page show:
+
+EasyPaisa number
+
+JazzCash number
+
+SadaPay number
+
+Account holder name
+
+Exact total amount
+
+Display message:
+
+“After sending payment, upload screenshot for verification. Your order will be approved after admin confirmation.”
+
+5️⃣ PAYMENT SUBMISSION FORM
+
+Add fields:
+
+Payment Method (Dropdown)
+
+Transaction ID
+
+Screenshot Upload
+
+Amount (auto-filled)
+
+6️⃣ CREATE ORDER MODEL
+
+Order Model must include:
+
+userId
+
+products[]
+
+totalAmount
+
+paymentMethod
+
+transactionId
+
+screenshotUrl
+
+status (Pending / Approved / Rejected)
+
+createdAt
+
+7️⃣ ADMIN PANEL – ORDER MANAGEMENT
+
+Create Admin → Orders section.
+
+Admin can:
+
+View all orders
+
+View payment screenshot
+
+Approve order
+
+Reject order
+
+Filter by status
+
+When Approved:
+
+Order status changes to Completed
+
+User sees confirmation in dashboard
+
+8️⃣ USER DASHBOARD – ORDER STATUS
+
+User can see:
+
+Order history
+
+Order status
+
+Payment status
+
+Approved / Rejected badge
+
+9️⃣ ERROR HANDLING
+
+Validate image file type
+
+Limit upload size
+
+Prevent duplicate submissions
+
+Do not crash system if payment upload fails
+
+🔟 SYSTEM QUALITY REQUIREMENTS
+
+Clean UI
+
+Light theme
+
+Responsive design
+
+Proper loading states
+
+Proper error messages
+
+No fake success messages
+
+Real database integration

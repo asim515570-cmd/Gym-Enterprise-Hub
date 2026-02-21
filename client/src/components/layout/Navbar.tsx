@@ -1,14 +1,16 @@
 import { Link, useLocation } from "wouter";
-import { Dumbbell, Menu, X } from "lucide-react";
+import { Dumbbell, Menu, X, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
+import { useCart } from "@/lib/cart";
 
 export default function Navbar() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const { user, logout } = useAuth();
+  const { totalItems } = useCart();
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -41,7 +43,17 @@ export default function Navbar() {
               </Link>
             ))}
           </div>
-          <div className="flex gap-4">
+          <div className="flex gap-3 items-center">
+            <Link href="/checkout" className="relative" data-testid="link-cart">
+              <Button variant="ghost" size="icon" className="rounded-lg relative">
+                <ShoppingCart className="h-5 w-5 text-gray-700" />
+                {totalItems > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-primary text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center" data-testid="badge-cart-count">
+                    {totalItems}
+                  </span>
+                )}
+              </Button>
+            </Link>
             {user ? (
               <>
                 <Link href="/dashboard">
@@ -77,7 +89,17 @@ export default function Navbar() {
           </div>
         </div>
 
-        <div className="md:hidden">
+        <div className="md:hidden flex items-center gap-2">
+          <Link href="/checkout" className="relative" data-testid="link-cart-mobile">
+            <Button variant="ghost" size="icon" className="relative">
+              <ShoppingCart className="h-5 w-5 text-gray-700" />
+              {totalItems > 0 && (
+                <span className="absolute -top-1 -right-1 bg-primary text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                  {totalItems}
+                </span>
+              )}
+            </Button>
+          </Link>
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">

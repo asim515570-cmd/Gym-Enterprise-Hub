@@ -818,5 +818,111 @@ export async function registerRoutes(
     }
   });
 
+  // Shop Orders
+  app.post("/api/shop-orders", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const { products: orderProducts, totalAmount, paymentMethod, transactionId, screenshotUrl } = req.body;
+
+      if (!orderProducts || !totalAmount || !paymentMethod || !transactionId || !screenshotUrl) {
+        return res.status(400).json({ message: "All fields are required" });
+      }
+
+      const validMethods = ["EasyPaisa", "JazzCash", "SadaPay"];
+      if (!validMethods.includes(paymentMethod)) {
+        return res.status(400).json({ message: "Invalid payment method" });
+      }
+
+      if (!screenshotUrl.startsWith("/objects/")) {
+        return res.status(400).json({ message: "Invalid screenshot URL" });
+      }
+
+      let parsedProducts;
+      try {
+        parsedProducts = typeof orderProducts === "string" ? JSON.parse(orderProducts) : orderProducts;
+        if (!Array.isArray(parsedProducts) || parsedProducts.length === 0) {
+          return res.status(400).json({ message: "Products list cannot be empty" });
+        }
+      } catch {
+        return res.status(400).json({ message: "Invalid products data" });
+      }
+
+      const order = await storage.createShopOrder({
+        userId: req.user!.id,
+        products: JSON.stringify(parsedProducts),
+        totalAmount: String(totalAmount),
+        paymentMethod,
+        transactionId: transactionId.trim(),
+        screenshotUrl,
+      });
+
+      return res.status(201).json(order);
+    } catch (err: any) {
+      console.error("Shop order error:", err);
+      return res.status(500).json({ message: "Failed to create order" });
+    }
+  });
+
+  app.get("/api/shop-orders/mine", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const orders = await storage.getShopOrdersByUser(req.user!.id);
+    return res.json(orders);
+  });
+
+  app.get("/api/admin/shop-orders", requireAdmin, async (_req, res) => {
+    try {
+      const orders = await storage.getAllShopOrders();
+      const allUsers = await storage.getAllUsers();
+      const usersMap = new Map(allUsers.map(u => [u.id, u]));
+
+      const enriched = orders.map(o => ({
+        ...o,
+        userName: usersMap.get(o.userId)?.name || `User #${o.userId}`,
+        userEmail: usersMap.get(o.userId)?.email || "",
+      }));
+
+      return res.json(enriched);
+    } catch (err: any) {
+      console.error("Admin shop orders error:", err);
+      return res.status(500).json({ message: "Failed to get shop orders" });
+    }
+  });
+
+  app.put("/api/admin/shop-orders/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status, adminNote } = req.body;
+
+      if (!status || !["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Status must be 'approved' or 'rejected'" });
+      }
+
+      const order = await storage.getShopOrderById(id);
+      if (!order) return res.status(404).json({ message: "Order not found" });
+
+      const updated = await storage.updateShopOrder(id, { status, adminNote: adminNote || null });
+
+      const statusMsg = status === "approved"
+        ? "Your shop order has been approved and is being processed!"
+        : adminNote ? `Your shop order was rejected: ${adminNote}` : "Your shop order was rejected.";
+
+      await storage.createNotification({
+        userId: order.userId,
+        title: status === "approved" ? "Order Approved" : "Order Rejected",
+        message: statusMsg,
+        read: false,
+      });
+
+      return res.json(updated);
+    } catch (err: any) {
+      console.error("Admin shop order update error:", err);
+      return res.status(500).json({ message: "Failed to update order" });
+    }
+  });
+
   return httpServer;
 }

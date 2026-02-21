@@ -4,6 +4,20 @@
 Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
+- 2026-02-21: Added e-commerce shop with cart system and order management
+  - shopOrders table with products (JSON), payment details, screenshot upload, status tracking
+  - Cart system using localStorage with CartProvider context (persistent across sessions)
+  - Cart icon in navbar with live item count badge
+  - Shop page: Add to Cart buttons with quantity badges on product cards
+  - Checkout page: cart review, quantity adjustment (+/-), remove items, total calculation
+  - Payment instructions for Pakistani methods (EasyPaisa/JazzCash/SadaPay) with screenshot upload
+  - Admin Orders tab: search/filter, view products, screenshot preview, approve/reject with notes
+  - Order history in user dashboard showing recent orders with status badges
+  - API: POST /api/shop-orders, GET /api/shop-orders/mine, GET/PUT /api/admin/shop-orders
+- 2026-02-21: Enhanced BMI calculator on dashboard
+  - Weight + Height input with live BMI preview before submitting
+  - Color-coded BMI categories (Underweight/Normal/Overweight/Obese)
+  - Height placeholder shows existing height value
 - 2026-02-21: Added admin message management system
   - contactMessages table updated with phone, status, replied fields
   - Admin "Messages" tab: table view, detail modal, search/filter by status, sort by date, delete
@@ -75,7 +89,7 @@ Enterprise-level gym website for "ELITE POWER GYM" featuring membership manageme
 - **AI**: OpenAI via Replit AI Integrations (SSE streaming)
 
 ### Key Files
-- `shared/schema.ts` - Data models (users, trainers, classes, membershipPlans, products, contactMessages, classBookings, weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback)
+- `shared/schema.ts` - Data models (users, trainers, classes, membershipPlans, products, contactMessages, classBookings, weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback, manualPayments, notificationLogs, leads, shopOrders)
 - `server/db.ts` - Database connection (pg Pool + Drizzle)
 - `server/storage.ts` - Storage interface (DatabaseStorage class with 40+ methods)
 - `server/auth.ts` - Passport.js + session setup + hashPassword export
@@ -86,7 +100,10 @@ Enterprise-level gym website for "ELITE POWER GYM" featuring membership manageme
 - `client/src/pages/AIAgent.tsx` - AI fitness chatbot page with streaming SSE
 - `client/src/pages/Admin.tsx` - Admin panel with tabbed interface
 - `client/src/pages/Admission.tsx` - Multi-step physical checkup form
-- `client/src/pages/Dashboard.tsx` - Enhanced user dashboard
+- `client/src/pages/Dashboard.tsx` - Enhanced user dashboard with BMI calculator
+- `client/src/pages/Shop.tsx` - E-commerce shop page
+- `client/src/pages/Checkout.tsx` - Cart checkout with payment
+- `client/src/lib/cart.tsx` - CartProvider context (localStorage-based cart)
 - `server/replit_integrations/chat/` - Chat API routes and storage (OpenAI integration)
 - `shared/models/chat.ts` - Conversations and messages schema
 
@@ -111,6 +128,7 @@ Enterprise-level gym website for "ELITE POWER GYM" featuring membership manageme
 - POST /api/bookings, GET /api/bookings
 - POST /api/manual-payments, GET /api/manual-payments/mine
 - POST /api/uploads/request-url (image uploads, 5MB limit)
+- POST /api/shop-orders, GET /api/shop-orders/mine
 
 **Admin Only:**
 - GET /api/admin/users, PUT /api/admin/users/:id
@@ -119,13 +137,16 @@ Enterprise-level gym website for "ELITE POWER GYM" featuring membership manageme
 - POST /api/admin/trainers, PUT /api/admin/trainers/:id, DELETE /api/admin/trainers/:id
 - POST /api/admin/notifications/broadcast
 - GET /api/admin/manual-payments, PUT /api/admin/manual-payments/:id
+- GET /api/admin/shop-orders, PUT /api/admin/shop-orders/:id
+- GET/PUT/DELETE /api/admin/messages
+- GET/DELETE /api/admin/leads, PUT /api/admin/leads/:id
 
 **AI Chat:**
 - GET /api/conversations, POST /api/conversations, DELETE /api/conversations/:id
 - GET /api/conversations/:id, POST /api/conversations/:id/messages (SSE streaming)
 
 ### Pages
-Home, Services, Trainers (with booking/feedback), Pricing, Schedule, Shop, Contact, Login, Register, Dashboard, Admission, Admin, AI Agent, Payment Instructions
+Home, Services, Trainers (with booking/feedback), Pricing, Schedule, Shop, Checkout, Contact, Login, Register, Dashboard, Admission, Admin, AI Agent, Payment Instructions
 
 ### Admin Access
 - Email: admin@elitepowergym.com

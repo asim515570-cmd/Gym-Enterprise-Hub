@@ -16,11 +16,13 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Dashboard from "@/pages/Dashboard";
 import Shop from "@/pages/Shop";
+import Checkout from "@/pages/Checkout";
 import AIAgent from "@/pages/AIAgent";
 import Admission from "@/pages/Admission";
 import Admin from "@/pages/Admin";
 import PaymentInstructions from "@/pages/PaymentInstructions";
 import { AuthProvider } from "@/lib/auth";
+import { CartProvider } from "@/lib/cart";
 
 function Router() {
   const [location] = useLocation();
@@ -43,6 +45,7 @@ function Router() {
           <Route path="/register" component={Register} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/shop" component={Shop} />
+          <Route path="/checkout" component={Checkout} />
           <Route path="/ai-agent" component={AIAgent} />
           <Route path="/admission" component={Admission} />
           <Route path="/admin" component={Admin} />
@@ -59,10 +62,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
+        <CartProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

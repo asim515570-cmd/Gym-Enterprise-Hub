@@ -203,6 +203,21 @@ export const leads = pgTable("leads", {
 
 export const insertLeadSchema = createInsertSchema(leads).omit({ id: true, createdAt: true, status: true });
 
+export const shopOrders = pgTable("shop_orders", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  products: text("products").notNull(),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
+  paymentMethod: text("payment_method").notNull(),
+  transactionId: text("transaction_id").notNull(),
+  screenshotUrl: text("screenshot_url").notNull(),
+  status: text("status").default("pending"),
+  adminNote: text("admin_note"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertShopOrderSchema = createInsertSchema(shopOrders).omit({ id: true, createdAt: true, status: true, adminNote: true });
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Trainer = typeof trainers.$inferSelect;
@@ -235,5 +250,7 @@ export type NotificationLog = typeof notificationLogs.$inferSelect;
 export type InsertNotificationLog = z.infer<typeof insertNotificationLogSchema>;
 export type Lead = typeof leads.$inferSelect;
 export type InsertLead = z.infer<typeof insertLeadSchema>;
+export type ShopOrder = typeof shopOrders.$inferSelect;
+export type InsertShopOrder = z.infer<typeof insertShopOrderSchema>;
 
 export * from "./models/chat";
