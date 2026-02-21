@@ -4,6 +4,13 @@
 Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
+- 2026-02-21: Added admin message management system
+  - contactMessages table updated with phone, status, replied fields
+  - Admin "Messages" tab: table view, detail modal, search/filter by status, sort by date, delete
+  - Message statuses: new, read, replied (auto-marks "new" → "read" on view)
+  - Admin email notification on new contact form submissions (sendNewMessageNotification)
+  - Contact page: added phone field, subject field, animated success state with "Thank you" message
+  - Admin routes: GET/PUT/DELETE /api/admin/messages
 - 2026-02-21: Added lead collection system with inquiry modal
   - New leads table (name, phone, email, age, weight, goal, service, preferredTime, status)
   - Animated modal popup on Services page "Inquire Now" buttons
