@@ -17,6 +17,8 @@ import Register from "@/pages/Register";
 import Dashboard from "@/pages/Dashboard";
 import Shop from "@/pages/Shop";
 import AIAgent from "@/pages/AIAgent";
+import Admission from "@/pages/Admission";
+import Admin from "@/pages/Admin";
 import { AuthProvider } from "@/lib/auth";
 
 function Router() {
@@ -41,6 +43,8 @@ function Router() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/shop" component={Shop} />
           <Route path="/ai-agent" component={AIAgent} />
+          <Route path="/admission" component={Admission} />
+          <Route path="/admin" component={Admin} />
           <Route component={NotFound} />
         </Switch>
       </main>

@@ -31,26 +31,26 @@ export default function Shop() {
   };
 
   return (
-    <div className="pt-20 min-h-screen bg-zinc-950">
+    <div className="pt-20 min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-16 max-w-2xl mx-auto">
-          <h1 className="text-4xl md:text-5xl font-heading font-bold text-white mb-4 uppercase tracking-tighter">
-            IRON<span className="text-primary">FORGE</span> SHOP
+          <h1 className="text-4xl md:text-5xl font-heading font-bold text-gray-900 mb-4 tracking-tighter">
+            ELITE <span className="text-primary">POWER GYM</span> Shop
           </h1>
-          <p className="text-muted-foreground">
-            Fuel your workout and represent the forge with our premium supplements, gear, and apparel.
+          <p className="text-gray-500">
+            Fuel your workout and represent the team with our premium supplements, gear, and apparel.
           </p>
         </div>
 
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="border border-white/10 bg-zinc-900/50 overflow-hidden flex flex-col">
-                <div className="aspect-square animate-pulse bg-zinc-800" />
+              <div key={i} className="border border-gray-200 bg-white rounded-xl shadow-md overflow-hidden flex flex-col">
+                <div className="aspect-square animate-pulse bg-gray-200" />
                 <div className="p-6 space-y-3">
-                  <div className="h-6 w-3/4 animate-pulse bg-zinc-800" />
-                  <div className="h-8 w-1/3 animate-pulse bg-zinc-800" />
-                  <div className="h-10 w-full animate-pulse bg-zinc-800" />
+                  <div className="h-6 w-3/4 animate-pulse bg-gray-200 rounded" />
+                  <div className="h-8 w-1/3 animate-pulse bg-gray-200 rounded" />
+                  <div className="h-10 w-full animate-pulse bg-gray-200 rounded" />
                 </div>
               </div>
             ))}
@@ -63,8 +63,8 @@ export default function Shop() {
                   key={category}
                   variant={filter === category ? "default" : "outline"}
                   onClick={() => setFilter(category)}
-                  className={`rounded-none uppercase font-bold tracking-wider ${
-                    filter === category ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border-white/20 hover:border-primary text-white"
+                  className={`rounded-lg font-bold tracking-wider ${
+                    filter === category ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border-gray-200 hover:border-primary text-gray-700"
                   }`}
                 >
                   {category}
@@ -74,28 +74,28 @@ export default function Shop() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredProducts.map((product: any) => (
-                <div key={product.id} className="group border border-white/10 bg-zinc-900/50 hover:border-primary transition-colors overflow-hidden flex flex-col">
-                  <div className="relative aspect-square overflow-hidden bg-zinc-800">
+                <div key={product.id} className="group border border-gray-200 bg-white rounded-xl shadow-md hover:shadow-lg hover:-translate-y-1 transition-all overflow-hidden flex flex-col">
+                  <div className="relative aspect-square overflow-hidden bg-gray-100">
                     <img 
                       src={product.image} 
                       alt={product.name}
-                      className="w-full h-full object-cover mix-blend-luminosity group-hover:mix-blend-normal transition-all duration-500 scale-100 group-hover:scale-105"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
                     />
-                    <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 text-xs font-bold uppercase text-white tracking-wider border border-white/10">
+                    <div className="absolute top-4 left-4 bg-white/90 px-3 py-1 text-xs font-bold text-gray-700 tracking-wider border border-gray-200 rounded-lg">
                       {product.category}
                     </div>
                   </div>
                   <div className="p-6 flex flex-col flex-grow">
                     <div className="flex justify-between items-start mb-2">
-                      <h3 className="text-xl font-heading font-bold text-white">{product.name}</h3>
+                      <h3 className="text-xl font-heading font-bold text-gray-900">{product.name}</h3>
                       <div className="flex items-center gap-1 text-primary">
                         <Star className="h-4 w-4 fill-primary" />
                         <span className="text-sm font-bold">{product.rating}</span>
                       </div>
                     </div>
-                    <p className="text-2xl font-bold text-white mt-auto mb-6">${parseFloat(product.price).toFixed(2)}</p>
+                    <p className="text-2xl font-bold text-gray-900 mt-auto mb-6">${parseFloat(product.price).toFixed(2)}</p>
                     <Button 
-                      className="w-full uppercase font-bold tracking-wider rounded-none group-hover:bg-primary group-hover:text-black transition-colors gap-2"
+                      className="w-full font-bold tracking-wider rounded-lg gap-2"
                       variant="outline"
                       onClick={() => handleAddToCart(product.name)}
                     >

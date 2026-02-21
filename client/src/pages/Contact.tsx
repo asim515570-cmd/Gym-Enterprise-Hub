@@ -61,10 +61,10 @@ export default function Contact() {
 
   return (
     <div className="pt-20">
-      <div className="bg-zinc-900 py-24">
+      <div className="bg-gray-50 py-24">
         <div className="container mx-auto px-4 text-center">
-          <h1 className="text-5xl md:text-7xl font-heading font-bold text-white mb-6">CONTACT US</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <h1 className="text-5xl md:text-7xl font-heading font-bold text-gray-900 mb-6">Contact Us</h1>
+          <p className="text-xl text-gray-500 max-w-2xl mx-auto">
             Have questions? We have answers.
           </p>
         </div>
@@ -73,55 +73,55 @@ export default function Contact() {
       <div className="container mx-auto px-4 py-24">
         <div className="grid md:grid-cols-2 gap-16">
           <div>
-            <h2 className="text-3xl font-heading font-bold text-white mb-8">GET IN TOUCH</h2>
+            <h2 className="text-3xl font-heading font-bold text-gray-900 mb-8">Get in Touch</h2>
             <div className="space-y-8">
               <div className="flex items-start gap-4">
-                <div className="h-12 w-12 bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
                   <MapPin className="text-primary h-6 w-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-lg uppercase mb-1">Visit Us</h4>
-                  <p className="text-muted-foreground">123 Iron Street, Muscle District<br />New York, NY 10001</p>
+                  <h4 className="font-bold text-gray-900 text-lg mb-1">Visit Us</h4>
+                  <p className="text-gray-500">123 Iron Street, Muscle District<br />New York, NY 10001</p>
                 </div>
               </div>
               
               <div className="flex items-start gap-4">
-                <div className="h-12 w-12 bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
                   <Phone className="text-primary h-6 w-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-lg uppercase mb-1">Call Us</h4>
-                  <p className="text-muted-foreground">+1 (555) 123-4567</p>
-                  <p className="text-muted-foreground">+1 (555) 987-6543</p>
+                  <h4 className="font-bold text-gray-900 text-lg mb-1">Call Us</h4>
+                  <p className="text-gray-500">+1 (555) 123-4567</p>
+                  <p className="text-gray-500">+1 (555) 987-6543</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-4">
-                <div className="h-12 w-12 bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
                   <Mail className="text-primary h-6 w-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-lg uppercase mb-1">Email Us</h4>
-                  <p className="text-muted-foreground">info@ironforge.gym</p>
-                  <p className="text-muted-foreground">support@ironforge.gym</p>
+                  <h4 className="font-bold text-gray-900 text-lg mb-1">Email Us</h4>
+                  <p className="text-gray-500">info@elitepowergym.com</p>
+                  <p className="text-gray-500">support@elitepowergym.com</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-4">
-                <div className="h-12 w-12 bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
                   <Clock className="text-primary h-6 w-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-lg uppercase mb-1">Opening Hours</h4>
-                  <p className="text-muted-foreground">Mon - Fri: 24 Hours</p>
-                  <p className="text-muted-foreground">Sat - Sun: 6:00 AM - 10:00 PM</p>
+                  <h4 className="font-bold text-gray-900 text-lg mb-1">Opening Hours</h4>
+                  <p className="text-gray-500">Mon - Fri: 24 Hours</p>
+                  <p className="text-gray-500">Sat - Sun: 6:00 AM - 10:00 PM</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="bg-zinc-900 p-8 border border-white/5">
-            <h2 className="text-2xl font-heading font-bold text-white mb-6">SEND A MESSAGE</h2>
+          <div className="bg-white p-8 border border-gray-200 rounded-xl shadow-lg">
+            <h2 className="text-2xl font-heading font-bold text-gray-900 mb-6">Send a Message</h2>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField
@@ -129,9 +129,9 @@ export default function Contact() {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-white uppercase font-bold text-xs tracking-wider">Name</FormLabel>
+                      <FormLabel className="text-gray-900 font-bold text-xs tracking-wider">Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="John Doe" className="bg-black border-white/10 text-white h-12" {...field} />
+                        <Input placeholder="John Doe" className="bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-lg" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -142,9 +142,9 @@ export default function Contact() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-white uppercase font-bold text-xs tracking-wider">Email</FormLabel>
+                      <FormLabel className="text-gray-900 font-bold text-xs tracking-wider">Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="john@example.com" className="bg-black border-white/10 text-white h-12" {...field} />
+                        <Input placeholder="john@example.com" className="bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-lg" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -155,15 +155,15 @@ export default function Contact() {
                   name="message"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-white uppercase font-bold text-xs tracking-wider">Message</FormLabel>
+                      <FormLabel className="text-gray-900 font-bold text-xs tracking-wider">Message</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="How can we help you?" className="bg-black border-white/10 text-white min-h-[150px]" {...field} />
+                        <Textarea placeholder="How can we help you?" className="bg-gray-50 border-gray-200 text-gray-900 min-h-[150px] rounded-lg" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full h-12 uppercase font-bold tracking-wider text-lg" disabled={contactMutation.isPending}>
+                <Button type="submit" className="w-full h-12 font-bold tracking-wider text-lg rounded-lg" disabled={contactMutation.isPending}>
                   {contactMutation.isPending ? "Sending..." : "Send Message"}
                 </Button>
               </form>

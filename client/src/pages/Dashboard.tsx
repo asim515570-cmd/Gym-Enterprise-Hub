@@ -1,17 +1,41 @@
 import { Button } from "@/components/ui/button";
-import { Link, useLocation } from "wouter";
-import { Activity, Calendar, CreditCard, User, LogOut, Calculator } from "lucide-react";
-import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Link, useLocation } from "wouter";
+import { motion } from "framer-motion";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Scale, Activity, CreditCard, ShieldCheck, LogOut, Bell, Bot,
+  Calendar, Users, ShoppingBag, AlertCircle, TrendingUp, ChevronRight, User
+} from "lucide-react";
+
+async function apiFetch(url: string, options?: RequestInit) {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    ...options,
+  });
+  if (!res.ok) throw new Error("Request failed");
+  return res.json();
+}
+
+const fadeIn = {
+  hidden: { opacity: 0, y: 20 },
+  visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.1 } }),
+};
 
 export default function Dashboard() {
   const { user, isLoading, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const [weight, setWeight] = useState("");
-  const [height, setHeight] = useState("");
-  const [bmi, setBmi] = useState<number | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [newWeight, setNewWeight] = useState("");
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileData, setProfileData] = useState({ fitnessGoal: "", emergencyContact: "" });
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -19,24 +43,85 @@ export default function Dashboard() {
     }
   }, [user, isLoading, setLocation]);
 
-  const calculateBMI = () => {
-    if (weight && height) {
-      const w = parseFloat(weight);
-      const h = parseFloat(height) / 100;
-      if (h > 0) {
-        setBmi(w / (h * h));
-      }
+  useEffect(() => {
+    if (user) {
+      setProfileData({
+        fitnessGoal: user.fitnessGoal || "",
+        emergencyContact: user.emergencyContact || "",
+      });
     }
-  };
+  }, [user]);
+
+  const { data: weightHistory = [] } = useQuery({
+    queryKey: ["weight-history"],
+    queryFn: () => apiFetch("/api/user/weight-history"),
+    enabled: !!user && user.admissionStatus === "approved",
+  });
+
+  const { data: activeSub } = useQuery({
+    queryKey: ["active-subscription"],
+    queryFn: () => apiFetch("/api/subscriptions/active"),
+    enabled: !!user && user.admissionStatus === "approved",
+  });
+
+  const { data: notifications = [] } = useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => apiFetch("/api/notifications"),
+    enabled: !!user && user.admissionStatus === "approved",
+  });
+
+  const { data: plans = [] } = useQuery({
+    queryKey: ["plans"],
+    queryFn: () => apiFetch("/api/plans"),
+    enabled: !!user && !!activeSub,
+  });
+
+  const weightMutation = useMutation({
+    mutationFn: (weight: string) => apiFetch("/api/user/profile", {
+      method: "PUT",
+      body: JSON.stringify({ weight: parseFloat(weight), height: user?.height ? parseFloat(user.height) : undefined }),
+    }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth"], data);
+      queryClient.invalidateQueries({ queryKey: ["weight-history"] });
+      setNewWeight("");
+      toast({ title: "Weight Updated", description: "Your weight has been logged successfully." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update weight.", variant: "destructive" });
+    },
+  });
+
+  const profileMutation = useMutation({
+    mutationFn: (data: { fitnessGoal: string; emergencyContact: string }) => apiFetch("/api/user/profile", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth"], data);
+      setEditingProfile(false);
+      toast({ title: "Profile Updated", description: "Your profile has been updated." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update profile.", variant: "destructive" });
+    },
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: number) => apiFetch(`/api/notifications/${id}/read`, { method: "PUT" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
 
   if (isLoading) {
     return (
-      <div className="pt-20 min-h-screen bg-zinc-950">
+      <div className="pt-20 min-h-screen bg-gray-50">
         <div className="container mx-auto px-4 py-8">
-          <div className="h-10 w-64 animate-pulse bg-zinc-800 mb-8" />
-          <div className="grid md:grid-cols-3 gap-6 mb-8">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="h-32 animate-pulse bg-zinc-800" />
+          <div className="h-10 w-64 animate-pulse bg-gray-200 rounded-lg mb-8" />
+          <div className="grid md:grid-cols-4 gap-6 mb-8">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-32 animate-pulse bg-gray-200 rounded-xl" />
             ))}
           </div>
         </div>
@@ -46,141 +131,345 @@ export default function Dashboard() {
 
   if (!user) return null;
 
+  const isApproved = user.admissionStatus === "approved";
+  const currentDate = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+  const unreadCount = notifications.filter((n: any) => !n.read).length;
+
+  const activePlan = activeSub && plans.length > 0 ? plans.find((p: any) => p.id === activeSub.planId) : null;
+  const daysRemaining = activeSub?.endDate ? Math.max(0, Math.ceil((new Date(activeSub.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
+
+  const last10Weights = (weightHistory as any[]).slice(-10);
+  const weightValues = last10Weights.map((w: any) => parseFloat(w.weight));
+  const maxWeight = weightValues.length > 0 ? Math.max(...weightValues) : 100;
+  const minWeight = weightValues.length > 0 ? Math.min(...weightValues) : 0;
+  const weightRange = maxWeight - minWeight || 1;
+
+  const getBmiColor = () => {
+    if (!user.bmiCategory) return "text-gray-500";
+    switch (user.bmiCategory) {
+      case "Normal": return "text-green-600";
+      case "Underweight": return "text-amber-600";
+      case "Overweight": return "text-orange-600";
+      case "Obese": return "text-red-600";
+      default: return "text-gray-500";
+    }
+  };
+
   return (
-    <div className="pt-20 min-h-screen bg-zinc-950">
+    <div className="pt-20 min-h-screen bg-gray-50" data-testid="dashboard-page">
       <div className="container mx-auto px-4 py-8">
+        {!isApproved && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+            <Link href="/admission" className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4 hover:bg-amber-100 transition-colors" data-testid="link-admission-banner">
+                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+                <span className="text-amber-800 font-medium">Complete your physical assessment to activate your membership</span>
+                <ChevronRight className="h-5 w-5 text-amber-600 ml-auto shrink-0" />
+            </Link>
+          </motion.div>
+        )}
+
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-heading font-bold text-white">WELCOME, {user.name.toUpperCase()}</h1>
-            <p className="text-muted-foreground">Here's your activity overview for this week.</p>
+            <h1 className="text-3xl font-heading font-bold text-gray-900" data-testid="text-welcome">Welcome back, {user.name}</h1>
+            <p className="text-gray-500 mt-1" data-testid="text-date">{currentDate}</p>
           </div>
-          <Button variant="outline" className="gap-2" onClick={() => logout()}>
+          <Button variant="outline" className="gap-2 rounded-lg" onClick={() => logout()} data-testid="button-logout">
             <LogOut className="h-4 w-4" /> Sign Out
           </Button>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-zinc-900 p-6 border border-white/5 rounded-none">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="h-10 w-10 bg-primary/20 flex items-center justify-center">
-                <Activity className="h-5 w-5 text-primary" />
-              </div>
-              <h3 className="font-bold text-white uppercase tracking-wider">Visits This Month</h3>
-            </div>
-            <p className="text-4xl font-heading font-bold text-white">12</p>
-            <p className="text-sm text-green-500 mt-2">+20% from last month</p>
-          </div>
-
-          <div className="bg-zinc-900 p-6 border border-white/5 rounded-none">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="h-10 w-10 bg-primary/20 flex items-center justify-center">
-                <Calendar className="h-5 w-5 text-primary" />
-              </div>
-              <h3 className="font-bold text-white uppercase tracking-wider">Next Class</h3>
-            </div>
-            <p className="text-xl font-heading font-bold text-white mb-1">HIIT w/ Sarah</p>
-            <p className="text-sm text-muted-foreground">Tomorrow, 6:00 AM</p>
-          </div>
-
-          <div className="bg-zinc-900 p-6 border border-white/5 rounded-none">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="h-10 w-10 bg-primary/20 flex items-center justify-center">
-                <CreditCard className="h-5 w-5 text-primary" />
-              </div>
-              <h3 className="font-bold text-white uppercase tracking-wider">Membership</h3>
-            </div>
-            <p className="text-xl font-heading font-bold text-white mb-1">Forged Elite</p>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="h-2 w-2 bg-green-500 rounded-full animate-pulse" />
-              <span className="text-sm text-muted-foreground">Active</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="bg-zinc-900 p-6 border border-white/5">
-            <h3 className="font-heading font-bold text-white text-xl mb-6">RECENT ACTIVITY</h3>
-            <div className="space-y-4">
-              {[
-                { activity: "Check-in", time: "Today, 6:15 AM" },
-                { activity: "Completed: Power Lifting", time: "Yesterday, 5:30 PM" },
-                { activity: "Check-in", time: "Monday, 6:00 AM" },
-                { activity: "Membership Payment", time: "Feb 1, 2024" },
-              ].map((item, idx) => (
-                <div key={idx} className="flex justify-between items-center py-3 border-b border-white/5 last:border-0">
-                  <span className="text-white font-medium">{item.activity}</span>
-                  <span className="text-sm text-muted-foreground">{item.time}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-zinc-900 p-6 border border-white/5">
-            <h3 className="font-heading font-bold text-white text-xl mb-6">RECOMMENDED CLASSES</h3>
-            <div className="space-y-4">
-              {[
-                { name: "Advanced HIIT", time: "Tue, 6:00 PM" },
-                { name: "Mobility & Flow", time: "Wed, 7:00 AM" },
-                { name: "Strength Workshop", time: "Sat, 10:00 AM" },
-              ].map((item, idx) => (
-                <div key={idx} className="flex justify-between items-center py-3 border-b border-white/5 last:border-0">
-                  <div>
-                    <span className="text-white font-medium block">{item.name}</span>
-                    <span className="text-sm text-muted-foreground">{item.time}</span>
+        {isApproved && (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <motion.div custom={0} variants={fadeIn} initial="hidden" animate="visible"
+                className="bg-white shadow-lg rounded-xl border border-gray-100 p-5" data-testid="card-weight">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <Scale className="h-5 w-5 text-blue-600" />
                   </div>
-                  <Button size="sm" variant="outline" className="uppercase text-xs font-bold">Book</Button>
+                  <span className="text-sm font-medium text-gray-500">Current Weight</span>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-zinc-900 p-6 border border-white/5">
-            <h3 className="font-heading font-bold text-white text-xl mb-6 flex items-center gap-2">
-              <Calculator className="h-5 w-5 text-primary" />
-              BMI CALCULATOR
-            </h3>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="weight" className="text-white">Weight (kg)</Label>
-                <Input 
-                  id="weight"
-                  type="number" 
-                  placeholder="e.g. 75" 
-                  value={weight} 
-                  onChange={(e) => setWeight(e.target.value)}
-                  className="bg-black/50 border-white/10 text-white rounded-none"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="height" className="text-white">Height (cm)</Label>
-                <Input 
-                  id="height"
-                  type="number" 
-                  placeholder="e.g. 180" 
-                  value={height} 
-                  onChange={(e) => setHeight(e.target.value)}
-                  className="bg-black/50 border-white/10 text-white rounded-none"
-                />
-              </div>
-              <Button 
-                onClick={calculateBMI} 
-                className="w-full uppercase font-bold tracking-wider rounded-none hover:bg-primary/90"
-              >
-                Calculate
-              </Button>
-
-              {bmi !== null && (
-                <div className="mt-6 p-4 bg-black/50 border border-primary/20 text-center">
-                  <p className="text-sm text-muted-foreground mb-1">YOUR BMI</p>
-                  <p className="text-3xl font-heading font-bold text-primary">{bmi.toFixed(1)}</p>
-                  <p className="text-sm mt-2 text-white font-bold tracking-wider uppercase">
-                    {bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal weight" : bmi < 30 ? "Overweight" : "Obese"}
+                <p className="text-2xl font-heading font-bold text-gray-900">{user.weight ? `${user.weight} kg` : "—"}</p>
+                {weightValues.length >= 2 && (
+                  <p className={`text-xs mt-1 flex items-center gap-1 ${weightValues[weightValues.length - 1] <= weightValues[weightValues.length - 2] ? "text-green-600" : "text-red-500"}`}>
+                    <TrendingUp className="h-3 w-3" />
+                    {(weightValues[weightValues.length - 1] - weightValues[weightValues.length - 2]).toFixed(1)} kg
                   </p>
+                )}
+              </motion.div>
+
+              <motion.div custom={1} variants={fadeIn} initial="hidden" animate="visible"
+                className="bg-white shadow-lg rounded-xl border border-gray-100 p-5" data-testid="card-bmi">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <Activity className="h-5 w-5 text-green-600" />
+                  </div>
+                  <span className="text-sm font-medium text-gray-500">BMI Status</span>
+                </div>
+                <p className="text-2xl font-heading font-bold text-gray-900">{user.bmi || "—"}</p>
+                <p className={`text-xs mt-1 font-semibold ${getBmiColor()}`}>{user.bmiCategory || "Not calculated"}</p>
+              </motion.div>
+
+              <motion.div custom={2} variants={fadeIn} initial="hidden" animate="visible"
+                className="bg-white shadow-lg rounded-xl border border-gray-100 p-5" data-testid="card-membership">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <CreditCard className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <span className="text-sm font-medium text-gray-500">Membership</span>
+                </div>
+                <p className="text-2xl font-heading font-bold text-gray-900">{activeSub ? "Active" : "Inactive"}</p>
+                {activeSub && <p className="text-xs mt-1 text-gray-500">{daysRemaining} days remaining</p>}
+              </motion.div>
+
+              <motion.div custom={3} variants={fadeIn} initial="hidden" animate="visible"
+                className="bg-white shadow-lg rounded-xl border border-gray-100 p-5" data-testid="card-admission">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
+                    <ShieldCheck className="h-5 w-5 text-emerald-600" />
+                  </div>
+                  <span className="text-sm font-medium text-gray-500">Admission</span>
+                </div>
+                <p className="text-2xl font-heading font-bold text-gray-900">Approved</p>
+                <p className="text-xs mt-1 text-emerald-600 font-semibold flex items-center gap-1">
+                  <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" /> Verified
+                </p>
+              </motion.div>
+            </div>
+
+            <div className="grid lg:grid-cols-2 gap-6 mb-8">
+              <div className="space-y-6">
+                <motion.div custom={4} variants={fadeIn} initial="hidden" animate="visible"
+                  className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-weight-chart">
+                  <h3 className="text-lg font-heading font-bold text-gray-900 mb-4">Weight Progress</h3>
+                  {last10Weights.length > 0 ? (
+                    <div className="flex items-end gap-2 h-40">
+                      {last10Weights.map((w: any, idx: number) => {
+                        const val = parseFloat(w.weight);
+                        const height = ((val - minWeight) / weightRange) * 80 + 20;
+                        return (
+                          <div key={idx} className="flex-1 flex flex-col items-center gap-1">
+                            <span className="text-xs text-gray-500 font-medium">{val}</span>
+                            <div
+                              className="w-full bg-primary/80 rounded-t-md transition-all hover:bg-primary"
+                              style={{ height: `${height}%` }}
+                              data-testid={`bar-weight-${idx}`}
+                            />
+                            <span className="text-[10px] text-gray-400">
+                              {new Date(w.recordedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-gray-400 text-sm text-center py-8">No weight records yet. Log your first weight below.</p>
+                  )}
+                </motion.div>
+
+                <motion.div custom={5} variants={fadeIn} initial="hidden" animate="visible"
+                  className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-update-weight">
+                  <h3 className="text-lg font-heading font-bold text-gray-900 mb-4">Update Weight</h3>
+                  <div className="flex gap-3">
+                    <Input
+                      type="number"
+                      placeholder="Weight in kg"
+                      value={newWeight}
+                      onChange={(e) => setNewWeight(e.target.value)}
+                      className="bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-lg flex-1"
+                      data-testid="input-new-weight"
+                    />
+                    <Button
+                      onClick={() => newWeight && weightMutation.mutate(newWeight)}
+                      disabled={!newWeight || weightMutation.isPending}
+                      className="rounded-lg h-11 px-6"
+                      data-testid="button-log-weight"
+                    >
+                      {weightMutation.isPending ? "Logging..." : "Log Weight"}
+                    </Button>
+                  </div>
+                </motion.div>
+              </div>
+
+              <div className="space-y-6">
+                <motion.div custom={4} variants={fadeIn} initial="hidden" animate="visible"
+                  className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-membership-details">
+                  <h3 className="text-lg font-heading font-bold text-gray-900 mb-4">Membership</h3>
+                  {activeSub ? (
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 text-sm">Plan</span>
+                        <span className="text-gray-900 font-semibold">{activePlan?.name || "—"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 text-sm">Expires</span>
+                        <span className="text-gray-900 font-semibold">{new Date(activeSub.endDate).toLocaleDateString()}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 text-sm">Days Remaining</span>
+                        <span className="text-primary font-bold">{daysRemaining}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-4">
+                      <p className="text-gray-400 mb-3">No active membership</p>
+                      <Link href="/pricing">
+                          <Button variant="outline" className="rounded-lg" data-testid="link-pricing">View Plans</Button>
+                      </Link>
+                    </div>
+                  )}
+                </motion.div>
+
+                <motion.div custom={5} variants={fadeIn} initial="hidden" animate="visible"
+                  className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-notifications">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-heading font-bold text-gray-900">Notifications</h3>
+                    {unreadCount > 0 && (
+                      <span className="bg-primary text-white text-xs font-bold px-2 py-0.5 rounded-full" data-testid="badge-unread">{unreadCount}</span>
+                    )}
+                  </div>
+                  {notifications.length > 0 ? (
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {notifications.slice(0, 5).map((n: any) => (
+                        <div
+                          key={n.id}
+                          onClick={() => !n.read && markReadMutation.mutate(n.id)}
+                          className={`p-3 rounded-lg cursor-pointer transition-colors ${n.read ? "bg-gray-50" : "bg-blue-50 border border-blue-100"}`}
+                          data-testid={`notification-${n.id}`}
+                        >
+                          <p className="text-sm font-semibold text-gray-900">{n.title}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">{n.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-gray-400 text-sm text-center py-4">No notifications</p>
+                  )}
+                </motion.div>
+
+                <motion.div custom={6} variants={fadeIn} initial="hidden" animate="visible"
+                  className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-quick-actions">
+                  <h3 className="text-lg font-heading font-bold text-gray-900 mb-4">Quick Actions</h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { href: "/ai-agent", icon: Bot, label: "AI Agent", color: "bg-violet-100 text-violet-600" },
+                      { href: "/schedule", icon: Calendar, label: "Schedule", color: "bg-blue-100 text-blue-600" },
+                      { href: "/trainers", icon: Users, label: "Trainers", color: "bg-green-100 text-green-600" },
+                      { href: "/shop", icon: ShoppingBag, label: "Shop", color: "bg-orange-100 text-orange-600" },
+                    ].map((action) => (
+                      <Link key={action.href} href={action.href} className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors" data-testid={`link-${action.label.toLowerCase().replace(" ", "-")}`}>
+                          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${action.color}`}>
+                            <action.icon className="h-4 w-4" />
+                          </div>
+                          <span className="text-sm font-medium text-gray-900">{action.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </motion.div>
+              </div>
+            </div>
+
+            <motion.div custom={7} variants={fadeIn} initial="hidden" animate="visible"
+              className="bg-white shadow-lg rounded-xl border border-gray-100 p-6" data-testid="card-profile">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-heading font-bold text-gray-900">Profile</h3>
+                <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setEditingProfile(!editingProfile)} data-testid="button-edit-profile">
+                  {editingProfile ? "Cancel" : "Edit Profile"}
+                </Button>
+              </div>
+
+              {editingProfile ? (
+                <div className="space-y-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-gray-900 font-bold text-xs tracking-wider">Fitness Goal</Label>
+                      <select
+                        value={profileData.fitnessGoal}
+                        onChange={(e) => setProfileData({ ...profileData, fitnessGoal: e.target.value })}
+                        className="w-full bg-gray-50 border border-gray-200 text-gray-900 h-11 rounded-lg px-3 text-sm"
+                        data-testid="select-fitness-goal"
+                      >
+                        <option value="">Select Goal</option>
+                        <option value="Weight Loss">Weight Loss</option>
+                        <option value="Muscle Gain">Muscle Gain</option>
+                        <option value="Maintain">Maintain</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-gray-900 font-bold text-xs tracking-wider">Emergency Contact</Label>
+                      <Input
+                        value={profileData.emergencyContact}
+                        onChange={(e) => setProfileData({ ...profileData, emergencyContact: e.target.value })}
+                        placeholder="Contact number or name"
+                        className="bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-lg"
+                        data-testid="input-emergency-contact"
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    onClick={() => profileMutation.mutate(profileData)}
+                    disabled={profileMutation.isPending}
+                    className="rounded-lg"
+                    data-testid="button-save-profile"
+                  >
+                    {profileMutation.isPending ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid md:grid-cols-3 gap-6">
+                  {[
+                    { label: "Name", value: user.name },
+                    { label: "Email", value: user.email },
+                    { label: "Fitness Goal", value: user.fitnessGoal || "—" },
+                    { label: "Height", value: user.height ? `${user.height} cm` : "—" },
+                    { label: "Weight", value: user.weight ? `${user.weight} kg` : "—" },
+                    { label: "BMI", value: user.bmi ? `${user.bmi} (${user.bmiCategory || ""})` : "—" },
+                  ].map((item) => (
+                    <div key={item.label}>
+                      <p className="text-xs text-gray-500 font-medium mb-1">{item.label}</p>
+                      <p className="text-gray-900 font-semibold" data-testid={`text-profile-${item.label.toLowerCase().replace(" ", "-")}`}>{item.value}</p>
+                    </div>
+                  ))}
                 </div>
               )}
+            </motion.div>
+          </>
+        )}
+
+        {!isApproved && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid md:grid-cols-3 gap-6">
+            <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                  <User className="h-5 w-5 text-gray-400" />
+                </div>
+                <span className="text-sm text-gray-500">Your Account</span>
+              </div>
+              <p className="text-lg font-heading font-bold text-gray-900">{user.name}</p>
+              <p className="text-sm text-gray-500">{user.email}</p>
             </div>
-          </div>
-        </div>
+            <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                  <ShieldCheck className="h-5 w-5 text-amber-600" />
+                </div>
+                <span className="text-sm text-gray-500">Admission Status</span>
+              </div>
+              <p className="text-lg font-heading font-bold text-amber-600 capitalize">{user.admissionStatus || "Incomplete"}</p>
+            </div>
+            <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                  <CreditCard className="h-5 w-5 text-gray-400" />
+                </div>
+                <span className="text-sm text-gray-500">Membership</span>
+              </div>
+              <p className="text-lg font-heading font-bold text-gray-400">Inactive</p>
+              <p className="text-xs text-gray-400">Complete admission first</p>
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   );

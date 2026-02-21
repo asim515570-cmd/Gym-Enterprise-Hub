@@ -1,10 +1,16 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import passport from "passport";
 import { storage } from "./storage";
 import { setupAuth, hashPassword } from "./auth";
 import { insertUserSchema, loginSchema, insertContactMessageSchema } from "@shared/schema";
 import { registerChatRoutes } from "./replit_integrations/chat";
+
+function requireAdmin(req: Request, res: Response, next: Function) {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
+  if ((req.user as any).role !== "admin") return res.status(403).json({ error: "Admin access required" });
+  next();
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -155,6 +161,301 @@ export async function registerRoutes(
     }
     const bookings = await storage.getBookingsByUser(req.user!.id);
     return res.json(bookings);
+  });
+
+  // ===== NEW ROUTES =====
+
+  // User Profile
+  app.put("/api/user/profile", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const { weight, height, fitnessGoal, emergencyContact, healthHistory } = req.body;
+      const updateData: any = {};
+
+      if (weight) updateData.weight = weight;
+      if (height) updateData.height = height;
+      if (fitnessGoal) updateData.fitnessGoal = fitnessGoal;
+      if (emergencyContact) updateData.emergencyContact = emergencyContact;
+      if (healthHistory) updateData.healthHistory = healthHistory;
+
+      if (weight && height) {
+        const w = parseFloat(weight);
+        const h = parseFloat(height) / 100;
+        const bmi = (w / (h * h)).toFixed(1);
+        updateData.bmi = bmi;
+        const bmiVal = parseFloat(bmi);
+        if (bmiVal < 18.5) updateData.bmiCategory = "Underweight";
+        else if (bmiVal < 25) updateData.bmiCategory = "Normal";
+        else if (bmiVal < 30) updateData.bmiCategory = "Overweight";
+        else updateData.bmiCategory = "Obese";
+      }
+
+      const updated = await storage.updateUser(req.user!.id, updateData);
+      if (!updated) return res.status(500).json({ message: "Failed to update profile" });
+
+      if (weight) {
+        await storage.addWeightRecord(req.user!.id, weight);
+      }
+
+      const { password, ...safeUser } = updated;
+      return res.json(safeUser);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  app.get("/api/user/weight-history", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const history = await storage.getWeightHistory(req.user!.id);
+    return res.json(history);
+  });
+
+  // Checkups / Admission
+  app.post("/api/checkups", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const checkup = await storage.createCheckup({ ...req.body, userId: req.user!.id });
+      await storage.updateUser(req.user!.id, { admissionStatus: "pending" });
+      return res.status(201).json(checkup);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to create checkup" });
+    }
+  });
+
+  app.get("/api/checkups/mine", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const checkup = await storage.getCheckupByUser(req.user!.id);
+    return res.json(checkup || null);
+  });
+
+  app.get("/api/admin/checkups", requireAdmin, async (_req, res) => {
+    const checkups = await storage.getAllCheckups();
+    return res.json(checkups);
+  });
+
+  app.put("/api/admin/checkups/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status, userId } = req.body;
+      const updated = await storage.updateCheckup(id, { status });
+      if (!updated) return res.status(404).json({ message: "Checkup not found" });
+
+      if (userId && (status === "approved" || status === "rejected")) {
+        await storage.updateUser(userId, { admissionStatus: status });
+      }
+
+      return res.json(updated);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to update checkup" });
+    }
+  });
+
+  // Membership Subscriptions
+  app.post("/api/subscriptions", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const { planId, paymentId } = req.body;
+      if (!planId) return res.status(400).json({ message: "Plan ID required" });
+
+      const plan = await storage.getMembershipPlan(planId);
+      if (!plan) return res.status(404).json({ message: "Plan not found" });
+
+      const startDate = new Date();
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + plan.duration);
+
+      const sub = await storage.createSubscription({
+        userId: req.user!.id,
+        planId,
+        startDate,
+        endDate,
+        status: "active",
+        paymentId: paymentId || null,
+      });
+
+      await storage.updateUserMembership(req.user!.id, planId);
+
+      return res.status(201).json(sub);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to create subscription" });
+    }
+  });
+
+  app.get("/api/subscriptions/active", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const sub = await storage.getActiveSubscription(req.user!.id);
+    return res.json(sub || null);
+  });
+
+  app.get("/api/subscriptions/history", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const subs = await storage.getUserSubscriptions(req.user!.id);
+    return res.json(subs);
+  });
+
+  // Notifications
+  app.get("/api/notifications", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const notifs = await storage.getUserNotifications(req.user!.id);
+    return res.json(notifs);
+  });
+
+  app.put("/api/notifications/:id/read", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    await storage.markNotificationRead(parseInt(req.params.id));
+    return res.json({ message: "Notification marked as read" });
+  });
+
+  // Session Bookings
+  app.post("/api/session-bookings", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const booking = await storage.createSessionBooking({ ...req.body, userId: req.user!.id });
+      return res.status(201).json(booking);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to create session booking" });
+    }
+  });
+
+  app.get("/api/session-bookings", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const bookings = await storage.getBookingsByUserId(req.user!.id);
+    return res.json(bookings);
+  });
+
+  app.put("/api/session-bookings/:id", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const updated = await storage.updateSessionBooking(parseInt(req.params.id), req.body);
+      if (!updated) return res.status(404).json({ message: "Booking not found" });
+      return res.json(updated);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to update session booking" });
+    }
+  });
+
+  // Trainer Feedback
+  app.post("/api/feedback", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const feedback = await storage.createFeedback({ ...req.body, userId: req.user!.id });
+      return res.status(201).json(feedback);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to submit feedback" });
+    }
+  });
+
+  app.get("/api/trainers/:id/feedback", async (req, res) => {
+    const feedback = await storage.getFeedbackByTrainer(parseInt(req.params.id));
+    return res.json(feedback);
+  });
+
+  // Admin routes
+  app.get("/api/admin/users", requireAdmin, async (_req, res) => {
+    const users = await storage.getAllUsers();
+    const safeUsers = users.map(({ password, ...rest }) => rest);
+    return res.json(safeUsers);
+  });
+
+  app.put("/api/admin/users/:id", requireAdmin, async (req, res) => {
+    try {
+      const updated = await storage.updateUser(parseInt(req.params.id), req.body);
+      if (!updated) return res.status(404).json({ message: "User not found" });
+      const { password, ...safeUser } = updated;
+      return res.json(safeUser);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.get("/api/admin/stats", requireAdmin, async (_req, res) => {
+    try {
+      const allUsers = await storage.getAllUsers();
+      const pendingUsers = await storage.getUsersByAdmissionStatus("pending");
+      let activeMembers = 0;
+      for (const user of allUsers) {
+        const sub = await storage.getActiveSubscription(user.id);
+        if (sub) activeMembers++;
+      }
+      return res.json({
+        totalUsers: allUsers.length,
+        activeMemberships: activeMembers,
+        pendingAdmissions: pendingUsers.length,
+      });
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to get stats" });
+    }
+  });
+
+  app.post("/api/admin/trainers", requireAdmin, async (req, res) => {
+    try {
+      const trainer = await storage.createTrainer(req.body);
+      return res.status(201).json(trainer);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to create trainer" });
+    }
+  });
+
+  app.put("/api/admin/trainers/:id", requireAdmin, async (req, res) => {
+    try {
+      const updated = await storage.updateTrainer(parseInt(req.params.id), req.body);
+      if (!updated) return res.status(404).json({ message: "Trainer not found" });
+      return res.json(updated);
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to update trainer" });
+    }
+  });
+
+  app.delete("/api/admin/trainers/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteTrainer(parseInt(req.params.id));
+      return res.json({ message: "Trainer deleted" });
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to delete trainer" });
+    }
+  });
+
+  app.post("/api/admin/notifications/broadcast", requireAdmin, async (req, res) => {
+    try {
+      const { title, message } = req.body;
+      if (!title || !message) return res.status(400).json({ message: "Title and message required" });
+
+      const allUsers = await storage.getAllUsers();
+      const created = [];
+      for (const user of allUsers) {
+        const notif = await storage.createNotification({ userId: user.id, title, message, read: false });
+        created.push(notif);
+      }
+      return res.status(201).json({ message: "Broadcast sent", count: created.length });
+    } catch (err) {
+      return res.status(500).json({ message: "Failed to broadcast notification" });
+    }
   });
 
   return httpServer;

@@ -1,7 +1,22 @@
 import { db } from "./db";
-import { trainers, classes, membershipPlans, products } from "@shared/schema";
+import { trainers, classes, membershipPlans, products, users } from "@shared/schema";
+import { hashPassword } from "./auth";
+import { eq } from "drizzle-orm";
 
 export async function seedDatabase() {
+  const existingAdmin = await db.select().from(users).where(eq(users.email, "admin@elitepowergym.com"));
+  if (existingAdmin.length === 0) {
+    const hashedPassword = await hashPassword("admin123");
+    await db.insert(users).values({
+      name: "Admin User",
+      email: "admin@elitepowergym.com",
+      password: hashedPassword,
+      role: "admin",
+      admissionStatus: "approved",
+    });
+    console.log("Admin user seeded: admin@elitepowergym.com / admin123");
+  }
+
   const existingTrainers = await db.select().from(trainers);
   if (existingTrainers.length > 0) return;
 

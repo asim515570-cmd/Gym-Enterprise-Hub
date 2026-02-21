@@ -7,16 +7,39 @@ type User = {
   id: number;
   name: string;
   email: string;
+  role: string | null;
   membershipPlanId: number | null;
   membershipStatus: string | null;
+  age: number | null;
+  weight: string | null;
+  height: string | null;
+  bmi: string | null;
+  bmiCategory: string | null;
+  fitnessGoal: string | null;
+  emergencyContact: string | null;
+  healthHistory: string | null;
+  profilePhotoUrl: string | null;
+  admissionStatus: string | null;
 };
 
 type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
+};
+
+type RegisterData = {
+  name: string;
+  email: string;
+  password: string;
+  age?: number;
+  weight?: number;
+  height?: number;
+  fitnessGoal?: string;
+  emergencyContact?: string;
+  healthHistory?: string;
 };
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -59,14 +82,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const registerMutation = useMutation({
-    mutationFn: ({ name, email, password }: { name: string; email: string; password: string }) =>
+    mutationFn: (data: RegisterData) =>
       apiRequest("/api/auth/register", {
         method: "POST",
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify(data),
       }),
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);
-      setLocation("/dashboard");
+      setLocation("/admission");
     },
   });
 
@@ -87,9 +110,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (name: string, email: string, password: string) => {
+  const register = async (data: RegisterData) => {
     try {
-      await registerMutation.mutateAsync({ name, email, password });
+      await registerMutation.mutateAsync(data);
     } catch (err: any) {
       toast({ title: "Registration Failed", description: err.message, variant: "destructive" });
       throw err;

@@ -1,54 +1,83 @@
-# IronForge Gym - Full Stack Web Application
+# ELITE POWER GYM - Full Stack Web Application
 
 ## Overview
-Enterprise-level gym website for "IronForge Gym" featuring membership management, class scheduling, trainer profiles, pricing tiers, user authentication, an e-commerce shop, and an AI fitness assistant chatbot. Built with a dark "Industrial Fitness" aesthetic with vibrant orange (#FF4500) accents.
+Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
-- 2026-02-21: Added AI Fitness Agent chatbot page with streaming SSE responses (OpenAI via Replit AI Integrations)
-- 2026-02-21: Upgraded from mockup to full-stack application
-- 2026-02-21: Added PostgreSQL database with Drizzle ORM
-- 2026-02-21: Implemented user authentication with Passport.js + sessions
-- 2026-02-21: Created API routes for trainers, classes, plans, products, contact, bookings
-- 2026-02-21: Seeded database with trainers, membership plans, class schedule, and products
-- 2026-02-21: Connected all frontend pages to real API data
+- 2026-02-21: Complete rebrand from "IronForge Gym" (dark) to "ELITE POWER GYM" (light premium theme)
+- 2026-02-21: Added admission system with 4-step physical checkup (blood pressure, heart rate, body fat, medical questionnaire)
+- 2026-02-21: Built comprehensive admin panel with tabs (Overview, Users, Admissions, Trainers, Memberships)
+- 2026-02-21: Enhanced user dashboard with weight tracking chart, BMI display, membership countdown, notifications
+- 2026-02-21: Added session booking and feedback system for trainers
+- 2026-02-21: Expanded schema: 6 new tables (weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback)
+- 2026-02-21: Added 11 new user fields (role, BMI, weight, height, goals, emergency contact, admission status, etc.)
+- 2026-02-21: Added AI Fitness Agent chatbot with streaming SSE responses (OpenAI via Replit AI Integrations)
+- 2026-02-21: Seeded admin user (admin@elitepowergym.com / admin123)
 
 ## User Preferences
-- Design: Industrial/Dark Future aesthetic with sharp edges (border-radius: 0)
-- Colors: Dark backgrounds (zinc-950/zinc-900), orange primary (#FF4500)
-- Fonts: Oswald for headings (uppercase, bold), Inter for UI text
-- Images: Grayscale that colorize on hover
+- Design: Light premium aesthetic with rounded corners (0.75rem radius)
+- Colors: White/light grey backgrounds, soft blue primary (210 90% 55%), subtle shadows
+- Fonts: Oswald for headings, Inter for UI text
 - No emojis in communication
+- Publishing via Replit's built-in system
 
 ## Project Architecture
 - **Frontend**: React + Vite + TypeScript, TanStack Query, wouter routing, shadcn/ui, framer-motion
 - **Backend**: Express.js + TypeScript, Passport.js local auth, express-session with PostgreSQL store
 - **Database**: PostgreSQL with Drizzle ORM
-- **Auth**: Session-based with bcrypt password hashing
+- **Auth**: Session-based with bcrypt password hashing, role-based (user/admin)
+- **AI**: OpenAI via Replit AI Integrations (SSE streaming)
 
 ### Key Files
-- `shared/schema.ts` - Data models (users, trainers, classes, membershipPlans, products, contactMessages, classBookings)
+- `shared/schema.ts` - Data models (users, trainers, classes, membershipPlans, products, contactMessages, classBookings, weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback)
 - `server/db.ts` - Database connection (pg Pool + Drizzle)
-- `server/storage.ts` - Storage interface (DatabaseStorage class)
-- `server/auth.ts` - Passport.js + session setup
-- `server/routes.ts` - All API routes prefixed with /api
-- `server/seed.ts` - Database seeding script
-- `client/src/lib/auth.tsx` - AuthProvider context + useAuth hook
+- `server/storage.ts` - Storage interface (DatabaseStorage class with 40+ methods)
+- `server/auth.ts` - Passport.js + session setup + hashPassword export
+- `server/routes.ts` - All API routes prefixed with /api (including admin routes)
+- `server/seed.ts` - Database seeding script (admin user, trainers, plans, classes, products)
+- `client/src/lib/auth.tsx` - AuthProvider context + useAuth hook (extended with new user fields)
 - `client/src/lib/data.ts` - Static service descriptions (used by Home page)
 - `client/src/pages/AIAgent.tsx` - AI fitness chatbot page with streaming SSE
+- `client/src/pages/Admin.tsx` - Admin panel with tabbed interface
+- `client/src/pages/Admission.tsx` - Multi-step physical checkup form
+- `client/src/pages/Dashboard.tsx` - Enhanced user dashboard
 - `server/replit_integrations/chat/` - Chat API routes and storage (OpenAI integration)
 - `shared/models/chat.ts` - Conversations and messages schema
 
 ### API Endpoints
+**Auth:**
 - POST /api/auth/register, /api/auth/login, /api/auth/logout, GET /api/auth/me
-- GET /api/trainers, /api/trainers/:id
+
+**Public:**
+- GET /api/trainers, /api/trainers/:id, /api/trainers/:id/feedback
 - GET /api/classes, /api/classes/day/:day
 - GET /api/plans
-- POST /api/membership/select (auth required)
 - GET /api/products?category=
 - POST /api/contact
-- POST /api/bookings, GET /api/bookings (auth required)
+
+**Authenticated:**
+- PUT /api/user/profile, GET /api/user/weight-history
+- POST /api/checkups, GET /api/checkups/mine
+- POST /api/subscriptions, GET /api/subscriptions/active, GET /api/subscriptions/history
+- GET /api/notifications, PUT /api/notifications/:id/read
+- POST /api/session-bookings, GET /api/session-bookings, PUT /api/session-bookings/:id
+- POST /api/feedback
+- POST /api/bookings, GET /api/bookings
+
+**Admin Only:**
+- GET /api/admin/users, PUT /api/admin/users/:id
+- GET /api/admin/checkups, PUT /api/admin/checkups/:id
+- GET /api/admin/stats
+- POST /api/admin/trainers, PUT /api/admin/trainers/:id, DELETE /api/admin/trainers/:id
+- POST /api/admin/notifications/broadcast
+
+**AI Chat:**
 - GET /api/conversations, POST /api/conversations, DELETE /api/conversations/:id
 - GET /api/conversations/:id, POST /api/conversations/:id/messages (SSE streaming)
 
 ### Pages
-Home, Services, Trainers, Pricing, Schedule, Shop, Contact, Login, Register, Dashboard, AI Agent
+Home, Services, Trainers (with booking/feedback), Pricing, Schedule, Shop, Contact, Login, Register, Dashboard, Admission, Admin, AI Agent
+
+### Admin Access
+- Email: admin@elitepowergym.com
+- Password: admin123

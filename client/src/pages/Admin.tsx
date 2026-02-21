@@ -1,0 +1,751 @@
+import { useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { motion, AnimatePresence } from "framer-motion";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Users,
+  CreditCard,
+  Clock,
+  DollarSign,
+  Shield,
+  BarChart3,
+  UserCheck,
+  Dumbbell,
+  Crown,
+  Check,
+  X,
+  Search,
+  Plus,
+  Pencil,
+  Trash2,
+  Megaphone,
+  Eye,
+  ChevronDown,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
+async function adminFetch(url: string, options?: RequestInit) {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    ...options,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({ message: "Request failed" }));
+    throw new Error(data.message || "Request failed");
+  }
+  return res.json();
+}
+
+const tabs = [
+  { id: "overview", label: "Overview", icon: BarChart3 },
+  { id: "users", label: "Users", icon: Users },
+  { id: "admissions", label: "Admissions", icon: UserCheck },
+  { id: "trainers", label: "Trainers", icon: Dumbbell },
+  { id: "memberships", label: "Memberships", icon: Crown },
+];
+
+function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: string | number; color: string }) {
+  return (
+    <div data-testid={`stat-${label.toLowerCase().replace(/\s+/g, "-")}`} className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+      <div className="flex items-center gap-4">
+        <div className={`p-3 rounded-lg ${color}`}>
+          <Icon className="h-6 w-6 text-white" />
+        </div>
+        <div>
+          <p className="text-sm text-gray-600">{label}</p>
+          <p className="text-2xl font-bold text-gray-900">{value}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OverviewTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: stats } = useQuery({
+    queryKey: ["admin", "stats"],
+    queryFn: () => adminFetch("/api/admin/stats"),
+  });
+
+  const { data: checkups } = useQuery({
+    queryKey: ["admin", "checkups"],
+    queryFn: () => adminFetch("/api/admin/checkups"),
+  });
+
+  const { data: allUsers } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => adminFetch("/api/admin/users"),
+  });
+
+  const updateCheckup = useMutation({
+    mutationFn: ({ id, status, userId }: { id: number; status: string; userId: number }) =>
+      adminFetch(`/api/admin/checkups/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status, userId }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin"] });
+      toast({ title: "Success", description: "Admission updated" });
+    },
+  });
+
+  const pendingCheckups = (checkups || []).filter((c: any) => c.status === "pending").slice(0, 5);
+  const usersMap = new Map((allUsers || []).map((u: any) => [u.id, u]));
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard icon={Users} label="Total Users" value={stats?.totalUsers || 0} color="bg-blue-500" />
+        <StatCard icon={CreditCard} label="Active Memberships" value={stats?.activeMemberships || 0} color="bg-green-500" />
+        <StatCard icon={Clock} label="Pending Admissions" value={stats?.pendingAdmissions || 0} color="bg-yellow-500" />
+        <StatCard icon={DollarSign} label="Monthly Revenue" value="$0" color="bg-purple-500" />
+      </div>
+
+      <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+        <h3 className="text-lg font-bold text-gray-900 mb-4">Recent Pending Admissions</h3>
+        {pendingCheckups.length === 0 ? (
+          <p className="text-gray-600">No pending admissions</p>
+        ) : (
+          <div className="space-y-3">
+            {pendingCheckups.map((c: any) => {
+              const user = usersMap.get(c.userId);
+              return (
+                <div key={c.id} data-testid={`pending-admission-${c.id}`} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                  <div>
+                    <p className="font-medium text-gray-900">{user?.name || `User #${c.userId}`}</p>
+                    <p className="text-sm text-gray-600">BP: {c.bloodPressure || "N/A"} · HR: {c.heartRate || "N/A"} · BF: {c.bodyFat || "N/A"}%</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      data-testid={`approve-admission-${c.id}`}
+                      size="sm"
+                      className="bg-green-500 hover:bg-green-600 text-white"
+                      onClick={() => updateCheckup.mutate({ id: c.id, status: "approved", userId: c.userId })}
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      data-testid={`reject-admission-${c.id}`}
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => updateCheckup.mutate({ id: c.id, status: "rejected", userId: c.userId })}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UsersTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const { data: users } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => adminFetch("/api/admin/users"),
+  });
+
+  const { data: plans } = useQuery({
+    queryKey: ["plans"],
+    queryFn: () => adminFetch("/api/plans"),
+  });
+
+  const updateUser = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) =>
+      adminFetch(`/api/admin/users/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin"] });
+      toast({ title: "Success", description: "User updated" });
+    },
+  });
+
+  const plansMap = new Map((plans || []).map((p: any) => [p.id, p]));
+
+  const filtered = (users || []).filter((u: any) => {
+    const matchesSearch = !search || u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase());
+    const matchesRole = roleFilter === "all" || u.role === roleFilter;
+    const matchesStatus = statusFilter === "all" || u.admissionStatus === statusFilter;
+    return matchesSearch && matchesRole && matchesStatus;
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-4">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            data-testid="input-user-search"
+            placeholder="Search by name or email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <select
+          data-testid="select-role-filter"
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="all">All Roles</option>
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+        <select
+          data-testid="select-status-filter"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="all">All Statuses</option>
+          <option value="incomplete">Incomplete</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+
+      <div className="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full" data-testid="table-users">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-100">
+                <th className="text-left p-4 text-sm font-semibold text-gray-600">Name</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-600">Email</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-600">Role</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-600">Admission</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-600">Membership</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-600">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((u: any) => {
+                const plan = plansMap.get(u.membershipPlanId);
+                return (
+                  <tr key={u.id} data-testid={`row-user-${u.id}`} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                    <td className="p-4 text-sm font-medium text-gray-900">{u.name}</td>
+                    <td className="p-4 text-sm text-gray-600">{u.email}</td>
+                    <td className="p-4">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${u.role === "admin" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                        {u.role || "user"}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <StatusBadge status={u.admissionStatus || "incomplete"} />
+                    </td>
+                    <td className="p-4 text-sm text-gray-600">{plan?.name || "None"}</td>
+                    <td className="p-4">
+                      <div className="flex items-center gap-2">
+                        <select
+                          data-testid={`select-role-${u.id}`}
+                          value={u.role || "user"}
+                          onChange={(e) => updateUser.mutate({ id: u.id, data: { role: e.target.value } })}
+                          className="border border-gray-200 rounded px-2 py-1 text-xs bg-white"
+                        >
+                          <option value="user">User</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {filtered.length === 0 && <p className="p-6 text-center text-gray-500">No users found</p>}
+      </div>
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const colors: Record<string, string> = {
+    pending: "bg-yellow-100 text-yellow-700",
+    approved: "bg-green-100 text-green-700",
+    rejected: "bg-red-100 text-red-700",
+    incomplete: "bg-gray-100 text-gray-700",
+  };
+  return (
+    <span className={`px-2 py-1 rounded-full text-xs font-medium ${colors[status] || colors.incomplete}`}>
+      {status}
+    </span>
+  );
+}
+
+function AdmissionsTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: checkups } = useQuery({
+    queryKey: ["admin", "checkups"],
+    queryFn: () => adminFetch("/api/admin/checkups"),
+  });
+
+  const { data: allUsers } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => adminFetch("/api/admin/users"),
+  });
+
+  const updateCheckup = useMutation({
+    mutationFn: ({ id, status, userId }: { id: number; status: string; userId: number }) =>
+      adminFetch(`/api/admin/checkups/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status, userId }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin"] });
+      toast({ title: "Success", description: "Admission updated" });
+    },
+  });
+
+  const usersMap = new Map((allUsers || []).map((u: any) => [u.id, u]));
+
+  return (
+    <div className="space-y-4">
+      {(!checkups || checkups.length === 0) ? (
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-8 text-center">
+          <p className="text-gray-500">No admission applications found</p>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {checkups.map((c: any) => {
+            const user = usersMap.get(c.userId);
+            return (
+              <div key={c.id} data-testid={`admission-card-${c.id}`} className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <h4 className="font-bold text-gray-900">{user?.name || `User #${c.userId}`}</h4>
+                      <StatusBadge status={c.status || "pending"} />
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                      <div>
+                        <span className="text-gray-500">Blood Pressure</span>
+                        <p className="font-medium text-gray-900">{c.bloodPressure || "N/A"}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Heart Rate</span>
+                        <p className="font-medium text-gray-900">{c.heartRate ? `${c.heartRate} bpm` : "N/A"}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Body Fat %</span>
+                        <p className="font-medium text-gray-900">{c.bodyFat ? `${c.bodyFat}%` : "N/A"}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Medical Notes</span>
+                        <p className="font-medium text-gray-900">{c.medicalNotes || "None"}</p>
+                      </div>
+                    </div>
+                  </div>
+                  {c.status === "pending" && (
+                    <div className="flex gap-2">
+                      <Button
+                        data-testid={`approve-checkup-${c.id}`}
+                        size="sm"
+                        className="bg-green-500 hover:bg-green-600 text-white"
+                        onClick={() => updateCheckup.mutate({ id: c.id, status: "approved", userId: c.userId })}
+                      >
+                        <Check className="h-4 w-4 mr-1" /> Approve
+                      </Button>
+                      <Button
+                        data-testid={`reject-checkup-${c.id}`}
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => updateCheckup.mutate({ id: c.id, status: "rejected", userId: c.userId })}
+                      >
+                        <X className="h-4 w-4 mr-1" /> Reject
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TrainersTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState({ name: "", role: "", specialty: "", bio: "", image: "", experience: "", availability: "" });
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const { data: trainers } = useQuery({
+    queryKey: ["trainers"],
+    queryFn: () => adminFetch("/api/trainers"),
+  });
+
+  const createTrainer = useMutation({
+    mutationFn: (data: any) =>
+      adminFetch("/api/admin/trainers", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["trainers"] });
+      toast({ title: "Success", description: "Trainer added" });
+      resetForm();
+    },
+  });
+
+  const updateTrainer = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) =>
+      adminFetch(`/api/admin/trainers/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["trainers"] });
+      toast({ title: "Success", description: "Trainer updated" });
+      resetForm();
+    },
+  });
+
+  const deleteTrainer = useMutation({
+    mutationFn: (id: number) =>
+      adminFetch(`/api/admin/trainers/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["trainers"] });
+      toast({ title: "Success", description: "Trainer deleted" });
+      setDeleteConfirm(null);
+    },
+  });
+
+  function resetForm() {
+    setForm({ name: "", role: "", specialty: "", bio: "", image: "", experience: "", availability: "" });
+    setShowForm(false);
+    setEditingId(null);
+  }
+
+  function startEdit(trainer: any) {
+    setForm({
+      name: trainer.name,
+      role: trainer.role,
+      specialty: trainer.specialty || "",
+      bio: trainer.bio,
+      image: trainer.image,
+      experience: trainer.experience || "",
+      availability: trainer.availability || "",
+    });
+    setEditingId(trainer.id);
+    setShowForm(true);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.name || !form.role || !form.bio || !form.image) {
+      toast({ title: "Error", description: "Name, role, bio, and image are required", variant: "destructive" });
+      return;
+    }
+    const payload = { ...form, specialty: form.specialty || form.role };
+    if (editingId) {
+      updateTrainer.mutate({ id: editingId, data: payload });
+    } else {
+      createTrainer.mutate(payload);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-bold text-gray-900">Trainers ({trainers?.length || 0})</h3>
+        <Button
+          data-testid="button-add-trainer"
+          onClick={() => { resetForm(); setShowForm(true); }}
+          className="gap-2"
+        >
+          <Plus className="h-4 w-4" /> Add Trainer
+        </Button>
+      </div>
+
+      {showForm && (
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-6">
+          <h4 className="font-bold text-gray-900 mb-4">{editingId ? "Edit Trainer" : "Add New Trainer"}</h4>
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input data-testid="input-trainer-name" placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input data-testid="input-trainer-role" placeholder="Role / Specialization" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
+            <Input data-testid="input-trainer-image" placeholder="Image URL" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
+            <Input data-testid="input-trainer-experience" placeholder="Experience" value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} />
+            <Input data-testid="input-trainer-availability" placeholder="Availability" value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value })} />
+            <Input data-testid="input-trainer-specialty" placeholder="Specialty" value={form.specialty} onChange={(e) => setForm({ ...form, specialty: e.target.value })} />
+            <div className="md:col-span-2">
+              <Textarea data-testid="input-trainer-bio" placeholder="Bio" value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
+            </div>
+            <div className="md:col-span-2 flex gap-2">
+              <Button data-testid="button-submit-trainer" type="submit">{editingId ? "Update" : "Add"} Trainer</Button>
+              <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {(trainers || []).map((t: any) => (
+          <div key={t.id} data-testid={`trainer-card-${t.id}`} className="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+            {t.image && (
+              <img src={t.image} alt={t.name} className="w-full h-48 object-cover" />
+            )}
+            <div className="p-4 space-y-2">
+              <h4 className="font-bold text-gray-900">{t.name}</h4>
+              <p className="text-sm text-primary font-medium">{t.role}</p>
+              <p className="text-sm text-gray-600 line-clamp-2">{t.bio}</p>
+              {t.experience && <p className="text-xs text-gray-500">Experience: {t.experience}</p>}
+              {t.availability && <p className="text-xs text-gray-500">Availability: {t.availability}</p>}
+              <div className="flex gap-2 pt-2">
+                <Button data-testid={`edit-trainer-${t.id}`} size="sm" variant="outline" onClick={() => startEdit(t)}>
+                  <Pencil className="h-3 w-3 mr-1" /> Edit
+                </Button>
+                {deleteConfirm === t.id ? (
+                  <div className="flex gap-1">
+                    <Button data-testid={`confirm-delete-trainer-${t.id}`} size="sm" variant="destructive" onClick={() => deleteTrainer.mutate(t.id)}>
+                      Confirm
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setDeleteConfirm(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <Button data-testid={`delete-trainer-${t.id}`} size="sm" variant="outline" className="text-red-500 hover:text-red-700" onClick={() => setDeleteConfirm(t.id)}>
+                    <Trash2 className="h-3 w-3 mr-1" /> Delete
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MembershipsTab() {
+  const { data: plans } = useQuery({
+    queryKey: ["plans"],
+    queryFn: () => adminFetch("/api/plans"),
+  });
+
+  return (
+    <div className="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full" data-testid="table-memberships">
+          <thead>
+            <tr className="bg-gray-50 border-b border-gray-100">
+              <th className="text-left p-4 text-sm font-semibold text-gray-600">Name</th>
+              <th className="text-left p-4 text-sm font-semibold text-gray-600">Price</th>
+              <th className="text-left p-4 text-sm font-semibold text-gray-600">Duration</th>
+              <th className="text-left p-4 text-sm font-semibold text-gray-600">Features</th>
+              <th className="text-left p-4 text-sm font-semibold text-gray-600">Access Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(plans || []).map((p: any) => (
+              <tr key={p.id} data-testid={`row-plan-${p.id}`} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <td className="p-4 text-sm font-medium text-gray-900">
+                  <div className="flex items-center gap-2">
+                    {p.name}
+                    {p.popular && <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-full text-xs font-medium">Popular</span>}
+                  </div>
+                </td>
+                <td className="p-4 text-sm text-gray-900 font-semibold">${p.price}/mo</td>
+                <td className="p-4 text-sm text-gray-600">{p.duration} month{p.duration > 1 ? "s" : ""}</td>
+                <td className="p-4">
+                  <div className="flex flex-wrap gap-1">
+                    {(p.features || []).slice(0, 3).map((f: string, i: number) => (
+                      <span key={i} className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full text-xs">{f}</span>
+                    ))}
+                    {(p.features || []).length > 3 && (
+                      <span className="px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full text-xs">+{p.features.length - 3} more</span>
+                    )}
+                  </div>
+                </td>
+                <td className="p-4">
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    p.accessLevel === "premium" ? "bg-purple-100 text-purple-700" :
+                    p.accessLevel === "standard" ? "bg-blue-100 text-blue-700" :
+                    "bg-gray-100 text-gray-700"
+                  }`}>
+                    {p.accessLevel || "basic"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function BroadcastDialog() {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+
+  const broadcast = useMutation({
+    mutationFn: () =>
+      adminFetch("/api/admin/notifications/broadcast", {
+        method: "POST",
+        body: JSON.stringify({ title, message }),
+      }),
+    onSuccess: (data) => {
+      toast({ title: "Broadcast Sent", description: `Notification sent to ${data.count} users` });
+      setTitle("");
+      setMessage("");
+      setOpen(false);
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button data-testid="button-broadcast" variant="outline" className="gap-2">
+          <Megaphone className="h-4 w-4" /> Send Announcement
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Send Announcement</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <Input
+            data-testid="input-broadcast-title"
+            placeholder="Announcement Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <Textarea
+            data-testid="input-broadcast-message"
+            placeholder="Announcement Message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            rows={4}
+          />
+          <Button
+            data-testid="button-send-broadcast"
+            className="w-full"
+            onClick={() => broadcast.mutate()}
+            disabled={!title || !message || broadcast.isPending}
+          >
+            {broadcast.isPending ? "Sending..." : "Send to All Users"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function Admin() {
+  const { user, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+  const [activeTab, setActiveTab] = useState("overview");
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center pt-20">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (!user || user.role !== "admin") {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center pt-20">
+        <div className="bg-white shadow-lg rounded-xl border border-gray-100 p-8 text-center max-w-md">
+          <Shield className="h-16 w-16 text-red-400 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Access Denied</h2>
+          <p className="text-gray-600 mb-6">You don't have admin privileges to access this page.</p>
+          <Button data-testid="button-go-home" onClick={() => setLocation("/")}>Go to Home</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const tabContent: Record<string, JSX.Element> = {
+    overview: <OverviewTab />,
+    users: <UsersTab />,
+    admissions: <AdmissionsTab />,
+    trainers: <TrainersTab />,
+    memberships: <MembershipsTab />,
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 pt-24 pb-12" data-testid="admin-dashboard">
+      <div className="container mx-auto px-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+            <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium flex items-center gap-1">
+              <Shield className="h-3 w-3" /> Admin
+            </span>
+          </div>
+          <BroadcastDialog />
+        </div>
+
+        <div className="flex gap-1 mb-8 bg-white rounded-xl border border-gray-100 p-1 shadow-sm overflow-x-auto">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                data-testid={`tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
+                  isActive
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {tabContent[activeTab]}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}

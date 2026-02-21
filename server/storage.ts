@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { db } from "./db";
 import {
   users, trainers, classes, membershipPlans, products, contactMessages, classBookings,
+  weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback,
   type User, type InsertUser,
   type Trainer, type InsertTrainer,
   type GymClass, type InsertClass,
@@ -9,6 +10,12 @@ import {
   type Product, type InsertProduct,
   type ContactMessage, type InsertContactMessage,
   type ClassBooking, type InsertClassBooking,
+  type WeightHistory, type InsertWeightHistory,
+  type Checkup, type InsertCheckup,
+  type MembershipSubscription, type InsertMembershipSubscription,
+  type Notification, type InsertNotification,
+  type SessionBooking, type InsertSessionBooking,
+  type TrainerFeedback, type InsertTrainerFeedback,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -16,10 +23,15 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUserMembership(userId: number, planId: number): Promise<User | undefined>;
+  updateUser(id: number, data: Partial<User>): Promise<User | undefined>;
+  getAllUsers(): Promise<User[]>;
+  getUsersByAdmissionStatus(status: string): Promise<User[]>;
 
   getTrainers(): Promise<Trainer[]>;
   getTrainer(id: number): Promise<Trainer | undefined>;
   createTrainer(trainer: InsertTrainer): Promise<Trainer>;
+  updateTrainer(id: number, data: Partial<Trainer>): Promise<Trainer | undefined>;
+  deleteTrainer(id: number): Promise<void>;
 
   getClasses(): Promise<GymClass[]>;
   getClassesByDay(day: string): Promise<GymClass[]>;
@@ -37,6 +49,31 @@ export interface IStorage {
 
   createClassBooking(booking: InsertClassBooking): Promise<ClassBooking>;
   getBookingsByUser(userId: number): Promise<ClassBooking[]>;
+
+  addWeightRecord(userId: number, weight: string): Promise<WeightHistory>;
+  getWeightHistory(userId: number): Promise<WeightHistory[]>;
+
+  createCheckup(checkup: InsertCheckup): Promise<Checkup>;
+  getCheckupByUser(userId: number): Promise<Checkup | undefined>;
+  updateCheckup(id: number, data: Partial<Checkup>): Promise<Checkup | undefined>;
+  getAllCheckups(): Promise<Checkup[]>;
+
+  createSubscription(sub: InsertMembershipSubscription): Promise<MembershipSubscription>;
+  getActiveSubscription(userId: number): Promise<MembershipSubscription | undefined>;
+  getUserSubscriptions(userId: number): Promise<MembershipSubscription[]>;
+  updateSubscription(id: number, data: Partial<MembershipSubscription>): Promise<MembershipSubscription | undefined>;
+
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getUserNotifications(userId: number): Promise<Notification[]>;
+  markNotificationRead(id: number): Promise<void>;
+
+  createSessionBooking(booking: InsertSessionBooking): Promise<SessionBooking>;
+  getBookingsByUserId(userId: number): Promise<SessionBooking[]>;
+  getBookingsByTrainerId(trainerId: number): Promise<SessionBooking[]>;
+  updateSessionBooking(id: number, data: Partial<SessionBooking>): Promise<SessionBooking | undefined>;
+
+  createFeedback(feedback: InsertTrainerFeedback): Promise<TrainerFeedback>;
+  getFeedbackByTrainer(trainerId: number): Promise<TrainerFeedback[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -64,6 +101,19 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async updateUser(id: number, data: Partial<User>): Promise<User | undefined> {
+    const [updated] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return db.select().from(users);
+  }
+
+  async getUsersByAdmissionStatus(status: string): Promise<User[]> {
+    return db.select().from(users).where(eq(users.admissionStatus, status));
+  }
+
   async getTrainers(): Promise<Trainer[]> {
     return db.select().from(trainers);
   }
@@ -76,6 +126,15 @@ export class DatabaseStorage implements IStorage {
   async createTrainer(trainer: InsertTrainer): Promise<Trainer> {
     const [created] = await db.insert(trainers).values(trainer).returning();
     return created;
+  }
+
+  async updateTrainer(id: number, data: Partial<Trainer>): Promise<Trainer | undefined> {
+    const [updated] = await db.update(trainers).set(data).where(eq(trainers.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTrainer(id: number): Promise<void> {
+    await db.delete(trainers).where(eq(trainers.id, id));
   }
 
   async getClasses(): Promise<GymClass[]> {
@@ -130,6 +189,94 @@ export class DatabaseStorage implements IStorage {
 
   async getBookingsByUser(userId: number): Promise<ClassBooking[]> {
     return db.select().from(classBookings).where(eq(classBookings.userId, userId));
+  }
+
+  async addWeightRecord(userId: number, weight: string): Promise<WeightHistory> {
+    const [created] = await db.insert(weightHistory).values({ userId, weight }).returning();
+    return created;
+  }
+
+  async getWeightHistory(userId: number): Promise<WeightHistory[]> {
+    return db.select().from(weightHistory).where(eq(weightHistory.userId, userId)).orderBy(desc(weightHistory.recordedAt));
+  }
+
+  async createCheckup(checkup: InsertCheckup): Promise<Checkup> {
+    const [created] = await db.insert(checkups).values(checkup).returning();
+    return created;
+  }
+
+  async getCheckupByUser(userId: number): Promise<Checkup | undefined> {
+    const [checkup] = await db.select().from(checkups).where(eq(checkups.userId, userId));
+    return checkup;
+  }
+
+  async updateCheckup(id: number, data: Partial<Checkup>): Promise<Checkup | undefined> {
+    const [updated] = await db.update(checkups).set(data).where(eq(checkups.id, id)).returning();
+    return updated;
+  }
+
+  async getAllCheckups(): Promise<Checkup[]> {
+    return db.select().from(checkups);
+  }
+
+  async createSubscription(sub: InsertMembershipSubscription): Promise<MembershipSubscription> {
+    const [created] = await db.insert(membershipSubscriptions).values(sub).returning();
+    return created;
+  }
+
+  async getActiveSubscription(userId: number): Promise<MembershipSubscription | undefined> {
+    const [sub] = await db.select().from(membershipSubscriptions)
+      .where(and(eq(membershipSubscriptions.userId, userId), eq(membershipSubscriptions.status, "active")));
+    return sub;
+  }
+
+  async getUserSubscriptions(userId: number): Promise<MembershipSubscription[]> {
+    return db.select().from(membershipSubscriptions).where(eq(membershipSubscriptions.userId, userId));
+  }
+
+  async updateSubscription(id: number, data: Partial<MembershipSubscription>): Promise<MembershipSubscription | undefined> {
+    const [updated] = await db.update(membershipSubscriptions).set(data).where(eq(membershipSubscriptions.id, id)).returning();
+    return updated;
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [created] = await db.insert(notifications).values(notification).returning();
+    return created;
+  }
+
+  async getUserNotifications(userId: number): Promise<Notification[]> {
+    return db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
+  }
+
+  async markNotificationRead(id: number): Promise<void> {
+    await db.update(notifications).set({ read: true }).where(eq(notifications.id, id));
+  }
+
+  async createSessionBooking(booking: InsertSessionBooking): Promise<SessionBooking> {
+    const [created] = await db.insert(sessionBookings).values(booking).returning();
+    return created;
+  }
+
+  async getBookingsByUserId(userId: number): Promise<SessionBooking[]> {
+    return db.select().from(sessionBookings).where(eq(sessionBookings.userId, userId));
+  }
+
+  async getBookingsByTrainerId(trainerId: number): Promise<SessionBooking[]> {
+    return db.select().from(sessionBookings).where(eq(sessionBookings.trainerId, trainerId));
+  }
+
+  async updateSessionBooking(id: number, data: Partial<SessionBooking>): Promise<SessionBooking | undefined> {
+    const [updated] = await db.update(sessionBookings).set(data).where(eq(sessionBookings.id, id)).returning();
+    return updated;
+  }
+
+  async createFeedback(feedback: InsertTrainerFeedback): Promise<TrainerFeedback> {
+    const [created] = await db.insert(trainerFeedback).values(feedback).returning();
+    return created;
+  }
+
+  async getFeedbackByTrainer(trainerId: number): Promise<TrainerFeedback[]> {
+    return db.select().from(trainerFeedback).where(eq(trainerFeedback.trainerId, trainerId));
   }
 }
 
