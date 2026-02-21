@@ -22,8 +22,8 @@ import { AuthProvider } from "@/lib/auth";
 function Router() {
   const [location] = useLocation();
   
-  // Hide Navbar/Footer on Auth pages
   const isAuthPage = location === "/login" || location === "/register";
+  const isFullScreenPage = location === "/ai-agent";
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -44,7 +44,7 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </main>
-      {!isAuthPage && <Footer />}
+      {!isAuthPage && !isFullScreenPage && <Footer />}
     </div>
   );
 }
