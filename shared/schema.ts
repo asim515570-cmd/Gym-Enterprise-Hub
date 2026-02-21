@@ -8,8 +8,19 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
+  role: text("role").default("user"),
   membershipPlanId: integer("membership_plan_id"),
   membershipStatus: text("membership_status").default("inactive"),
+  age: integer("age"),
+  weight: decimal("weight", { precision: 5, scale: 1 }),
+  height: decimal("height", { precision: 5, scale: 1 }),
+  bmi: decimal("bmi", { precision: 4, scale: 1 }),
+  bmiCategory: text("bmi_category"),
+  fitnessGoal: text("fitness_goal"),
+  emergencyContact: text("emergency_contact"),
+  healthHistory: text("health_history"),
+  profilePhotoUrl: text("profile_photo_url"),
+  admissionStatus: text("admission_status").default("incomplete"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -20,6 +31,8 @@ export const trainers = pgTable("trainers", {
   specialty: text("specialty").notNull(),
   bio: text("bio").notNull(),
   image: text("image").notNull(),
+  experience: text("experience"),
+  availability: text("availability"),
 });
 
 export const classes = pgTable("classes", {
@@ -38,6 +51,9 @@ export const membershipPlans = pgTable("membership_plans", {
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   features: text("features").array().notNull(),
   popular: boolean("popular").default(false),
+  duration: integer("duration").notNull(),
+  accessLevel: text("access_level"),
+  trainerSupport: boolean("trainer_support").default(false),
 });
 
 export const products = pgTable("products", {
@@ -65,7 +81,66 @@ export const classBookings = pgTable("class_bookings", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, membershipPlanId: true, membershipStatus: true });
+export const weightHistory = pgTable("weight_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  weight: decimal("weight", { precision: 5, scale: 1 }).notNull(),
+  recordedAt: timestamp("recorded_at").defaultNow(),
+});
+
+export const checkups = pgTable("checkups", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  bloodPressure: text("blood_pressure"),
+  heartRate: integer("heart_rate"),
+  bodyFat: decimal("body_fat", { precision: 4, scale: 1 }),
+  medicalFormCompleted: boolean("medical_form_completed").default(false),
+  medicalNotes: text("medical_notes"),
+  status: text("status").default("pending"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const membershipSubscriptions = pgTable("membership_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  planId: integer("plan_id").notNull(),
+  startDate: timestamp("start_date").defaultNow(),
+  endDate: timestamp("end_date").notNull(),
+  status: text("status").default("active"),
+  paymentId: text("payment_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  read: boolean("read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const sessionBookings = pgTable("session_bookings", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  trainerId: integer("trainer_id").notNull(),
+  date: text("date").notNull(),
+  time: text("time").notNull(),
+  status: text("status").default("pending"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const trainerFeedback = pgTable("trainer_feedback", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  trainerId: integer("trainer_id").notNull(),
+  sessionBookingId: integer("session_booking_id"),
+  rating: integer("rating").notNull(),
+  comment: text("comment"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, membershipStatus: true, bmi: true, bmiCategory: true, admissionStatus: true, role: true, profilePhotoUrl: true });
 export const loginSchema = z.object({ email: z.string().email(), password: z.string().min(6) });
 export const insertTrainerSchema = createInsertSchema(trainers).omit({ id: true });
 export const insertClassSchema = createInsertSchema(classes).omit({ id: true });
@@ -73,6 +148,12 @@ export const insertMembershipPlanSchema = createInsertSchema(membershipPlans).om
 export const insertProductSchema = createInsertSchema(products).omit({ id: true });
 export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ id: true, createdAt: true });
 export const insertClassBookingSchema = createInsertSchema(classBookings).omit({ id: true, createdAt: true });
+export const insertWeightHistorySchema = createInsertSchema(weightHistory).omit({ id: true, recordedAt: true });
+export const insertCheckupSchema = createInsertSchema(checkups).omit({ id: true, createdAt: true });
+export const insertMembershipSubscriptionSchema = createInsertSchema(membershipSubscriptions).omit({ id: true, createdAt: true });
+export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
+export const insertSessionBookingSchema = createInsertSchema(sessionBookings).omit({ id: true, createdAt: true });
+export const insertTrainerFeedbackSchema = createInsertSchema(trainerFeedback).omit({ id: true, createdAt: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -88,5 +169,17 @@ export type ContactMessage = typeof contactMessages.$inferSelect;
 export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
 export type ClassBooking = typeof classBookings.$inferSelect;
 export type InsertClassBooking = z.infer<typeof insertClassBookingSchema>;
+export type WeightHistory = typeof weightHistory.$inferSelect;
+export type InsertWeightHistory = z.infer<typeof insertWeightHistorySchema>;
+export type Checkup = typeof checkups.$inferSelect;
+export type InsertCheckup = z.infer<typeof insertCheckupSchema>;
+export type MembershipSubscription = typeof membershipSubscriptions.$inferSelect;
+export type InsertMembershipSubscription = z.infer<typeof insertMembershipSubscriptionSchema>;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type SessionBooking = typeof sessionBookings.$inferSelect;
+export type InsertSessionBooking = z.infer<typeof insertSessionBookingSchema>;
+export type TrainerFeedback = typeof trainerFeedback.$inferSelect;
+export type InsertTrainerFeedback = z.infer<typeof insertTrainerFeedbackSchema>;
 
 export * from "./models/chat";

@@ -35,18 +35,27 @@ export async function seedDatabase() {
       price: "29.00",
       features: ["Access to Gym Floor", "Locker Room Access", "1 Free PT Session", "Open 6am - 10pm"],
       popular: false,
+      duration: 1,
+      accessLevel: "basic",
+      trainerSupport: false,
     },
     {
       name: "Forged Elite",
       price: "59.00",
       features: ["24/7 Gym Access", "All Group Classes Included", "Sauna & Steam Room", "Monthly Body Composition Analysis", "Nutrition Guide"],
       popular: true,
+      duration: 1,
+      accessLevel: "standard",
+      trainerSupport: false,
     },
     {
       name: "Titanium VIP",
       price: "99.00",
       features: ["Everything in Forged Elite", "4 Personal Training Sessions/mo", "Priority Class Booking", "Free Guest Pass (Weekends)", "Private Locker"],
       popular: false,
+      duration: 1,
+      accessLevel: "premium",
+      trainerSupport: true,
     },
   ]);
 

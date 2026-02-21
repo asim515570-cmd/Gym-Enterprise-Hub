@@ -1,0 +1,537 @@
+Create a complete, production-ready, full-stack gym management web application named:
+
+ELITE POWER GYM
+
+The system must be modern, secure, scalable, and fully functional for real business use.
+
+Use:
+
+Frontend: React or Next.js
+Backend: Node.js + Express
+Database: MongoDB
+Authentication: JWT + bcrypt
+Payments: Stripe integration
+Deployment ready for Hostinger / Vercel / Render
+
+🎨 UI / DESIGN REQUIREMENTS
+
+Use a light, clean, premium theme.
+
+Primary color: soft blue or light green
+
+Background: white or light grey
+
+Smooth gradients
+
+No dark heavy backgrounds
+
+No flashy neon colors
+
+Animations:
+
+Smooth page transitions (fade/slide)
+
+Hover lift effect on cards
+
+Animated buttons
+
+Smooth sidebar open/close
+
+Chat typing animation
+
+Animated loading spinners
+
+Layout:
+
+Modern dashboard style
+
+Rounded corners
+
+Soft shadows
+
+Clean spacing
+
+Professional typography
+
+Fully responsive (mobile + tablet + desktop)
+
+Image Policy:
+
+Do NOT use girls’ pictures
+
+Use gym equipment images
+
+Use professional male fitness images
+
+Use dumbbells, treadmill, protein shakes, gym interior
+
+👤 USER SYSTEM
+Registration Fields:
+
+Full Name
+
+Email
+
+Password (hashed)
+
+Age
+
+Weight (required parameter)
+
+Height
+
+Fitness Goal (Weight Loss / Muscle Gain / Maintain)
+
+Emergency Contact
+
+Basic Health History
+
+After registration:
+
+Automatically calculate BMI
+
+Show BMI category (Underweight / Normal / Overweight / Obese)
+
+Store weight history array
+
+Create user profile
+
+🏥 ADMISSION SYSTEM (MANDATORY 4 PHYSICAL CHECKUPS)
+
+Before final gym access, user must complete:
+
+Blood Pressure Test
+
+Heart Rate Test
+
+Body Fat Percentage Test
+
+Medical Questionnaire Form
+
+Admission statuses:
+
+Incomplete
+
+Pending Review
+
+Approved
+
+Rejected
+
+Admin must approve after reviewing tests.
+
+Until approval:
+User dashboard shows:
+“Admission Pending – Complete All 4 Physical Checkups”
+
+No membership activation until approved.
+
+🏋️ MEMBERSHIP PLANS
+
+Create 4 Plans:
+
+Basic (1 Month)
+
+Standard (3 Months)
+
+Premium (6 Months)
+
+Elite (12 Months)
+
+Each plan includes:
+
+Price
+
+Features
+
+Access level
+
+Trainer support availability
+
+Membership system must:
+
+Track start date
+
+Track expiry date
+
+Auto-expire after time
+
+Show countdown days remaining
+
+💳 PAYMENT SYSTEM
+
+Integrate Stripe securely.
+
+Features:
+
+Secure card payment
+
+Webhook verification
+
+Payment confirmation
+
+Invoice generation (PDF)
+
+Payment history
+
+Refund option (admin)
+
+Store:
+
+Payment ID
+
+User ID
+
+Plan
+
+Amount
+
+Status
+
+Date
+
+Membership activates only after successful verified payment.
+
+📊 USER DASHBOARD
+
+Show:
+
+Current weight
+
+Weight progress graph
+
+BMI status
+
+Membership status
+
+Expiry countdown
+
+Assigned trainer
+
+Workout plan
+
+Payment history
+
+Admission status
+
+Notifications
+
+Add animated progress bars and charts.
+
+🤖 AI FITNESS AGENT (ChatGPT-Style)
+
+Create full screen AI assistant page.
+
+Features:
+
+Light theme
+
+Clean chat bubbles
+
+Typing animation dots
+
+Markdown rendering
+
+Code block highlighting
+
+Copy button per message
+
+Auto scroll
+
+New chat option
+
+Sidebar conversation history
+
+Mobile friendly
+
+AI should answer about:
+
+Workout plans
+
+Diet plans
+
+Weight loss advice
+
+Muscle gain advice
+
+Ramadan fitness
+
+Protein suggestions
+
+Beginner routines
+
+Store conversations in database.
+
+🧑‍🏫 TRAINER MANAGEMENT
+
+Admin can:
+
+Add trainer
+
+Remove trainer
+
+Edit trainer
+
+Assign trainer to users
+
+Set specialization
+
+Set availability schedule
+
+User can:
+
+View trainer profile
+
+Book training session
+
+Cancel session
+
+Leave feedback
+
+🛠 ADMIN PANEL
+
+Separate admin login.
+
+Admin Dashboard shows:
+
+Total users
+
+Active memberships
+
+Monthly revenue
+
+Pending approvals
+
+Expiring memberships
+
+Trainer stats
+
+Admin can:
+
+Approve admission
+
+Reject admission
+
+Suspend users
+
+Manage plans
+
+Manage payments
+
+Manage trainers
+
+View user weight progress
+
+Send announcements
+
+Export reports (CSV)
+
+📦 DATABASE STRUCTURE
+
+Create Models:
+
+User
+
+name
+
+email
+
+password
+
+age
+
+weight
+
+weightHistory[]
+
+height
+
+bmi
+
+goal
+
+admissionStatus
+
+membership
+
+role
+
+notifications[]
+
+Payment
+
+userId
+
+amount
+
+plan
+
+status
+
+paymentId
+
+createdAt
+
+Trainer
+
+name
+
+specialization
+
+experience
+
+availability
+
+assignedUsers[]
+
+Checkup
+
+userId
+
+bloodPressure
+
+heartRate
+
+bodyFat
+
+medicalForm
+
+status
+
+Conversation
+
+userId
+
+messages[]
+
+createdAt
+
+SessionBooking
+
+userId
+
+trainerId
+
+date
+
+status
+
+🔐 SECURITY
+
+JWT authentication
+
+Password hashing
+
+Role-based access
+
+Protected routes
+
+Rate limiting
+
+Input validation
+
+Secure Stripe webhook validation
+
+Environment variables
+
+CORS protection
+
+📧 EXTRA PROFESSIONAL FEATURES
+
+Add:
+
+Email verification
+
+Forgot password
+
+Reset password
+
+Membership expiry reminder email
+
+Admin broadcast message
+
+Notification system
+
+Profile photo upload
+
+File upload for medical report
+
+Account deactivation option
+
+📱 RESPONSIVE DESIGN
+
+Mobile first
+
+Smooth sidebar collapse
+
+Touch friendly buttons
+
+Fast loading
+
+Optimized images
+
+🚀 DEPLOYMENT READY
+
+Project must include:
+
+Proper folder structure
+
+.env example file
+
+Production build scripts
+
+API base URL config
+
+Stripe key config
+
+Ready for Hostinger, Vercel, or Render
+
+🏁 PERFORMANCE
+
+Lazy loading
+
+Code splitting
+
+Optimized images
+
+Clean architecture
+
+Scalable structure
+
+Error handling system
+
+Logging system
+
+FINAL REQUIREMENT
+
+The system must feel:
+
+Professional
+
+Clean
+
+Business ready
+
+Secure
+
+Modern
+
+Smooth
+
+Trustworthy
+
+No demo style.
+No mockup style.
+Real production level structure.
+
+Asim, this is serious level.
+
+If someone builds this properly, it is not just a project.
+It is a full gym business software.
+
+Now one honest question:
+
+Are you ready to actually build this step by step?
+
+Because this is not small work.
+But if you do it, you will learn real full stack skills. 💪
