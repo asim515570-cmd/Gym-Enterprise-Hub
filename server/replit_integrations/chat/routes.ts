@@ -70,10 +70,23 @@ export function registerChatRoutes(app: Express): void {
 
       // Get conversation history for context
       const messages = await chatStorage.getMessagesByConversation(conversationId);
-      const chatMessages = messages.map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content,
-      }));
+      const chatMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+        {
+          role: "system",
+          content: `You are the IronForge Gym AI Fitness Agent — a knowledgeable, motivating personal trainer and nutrition coach. You help users with:
+- Custom workout plans and exercise programming
+- Nutrition guidance and meal planning
+- Exercise form tips and injury prevention
+- Training periodization and progressive overload strategies
+- Recovery and mobility advice
+
+Keep your tone direct, confident, and encouraging — like a coach who genuinely cares. Use clear formatting with bullet points and numbered lists when appropriate. If someone asks about medical conditions, remind them to consult a healthcare professional. Stay focused on fitness and wellness topics.`,
+        },
+        ...messages.map((m) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        })),
+      ];
 
       // Set up SSE
       res.setHeader("Content-Type", "text/event-stream");

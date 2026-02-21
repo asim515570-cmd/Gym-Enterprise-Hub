@@ -19,6 +19,7 @@ export default function Navbar() {
     { href: "/pricing", label: "Pricing" },
     { href: "/shop", label: "Shop" },
     { href: "/contact", label: "Contact" },
+    { href: "/ai-agent", label: "AI Agent" },
   ];
 
   return (
