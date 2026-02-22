@@ -1,9 +1,9 @@
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, lt } from "drizzle-orm";
 import { db } from "./db";
 import {
   users, trainers, classes, membershipPlans, products, contactMessages, classBookings,
   weightHistory, checkups, membershipSubscriptions, notifications, sessionBookings, trainerFeedback,
-  manualPayments, notificationLogs, leads, shopOrders,
+  manualPayments, notificationLogs, leads, shopOrders, tempInquiries,
   type User, type InsertUser,
   type Trainer, type InsertTrainer,
   type GymClass, type InsertClass,
@@ -21,6 +21,7 @@ import {
   type NotificationLog, type InsertNotificationLog,
   type Lead, type InsertLead,
   type ShopOrder, type InsertShopOrder,
+  type TempInquiry, type InsertTempInquiry,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -105,6 +106,12 @@ export interface IStorage {
   getShopOrderById(id: number): Promise<ShopOrder | undefined>;
   updateShopOrder(id: number, data: Partial<ShopOrder>): Promise<ShopOrder | undefined>;
   getProduct(id: number): Promise<Product | undefined>;
+
+  createTempInquiry(data: InsertTempInquiry): Promise<TempInquiry>;
+  getTempInquiryByEmail(email: string): Promise<TempInquiry | undefined>;
+  updateTempInquiry(id: number, data: Partial<TempInquiry>): Promise<TempInquiry | undefined>;
+  deleteTempInquiry(id: number): Promise<void>;
+  deleteExpiredTempInquiries(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -414,6 +421,31 @@ export class DatabaseStorage implements IStorage {
   async getProduct(id: number): Promise<Product | undefined> {
     const [product] = await db.select().from(products).where(eq(products.id, id));
     return product;
+  }
+
+  async createTempInquiry(data: InsertTempInquiry): Promise<TempInquiry> {
+    const [created] = await db.insert(tempInquiries).values(data).returning();
+    return created;
+  }
+
+  async getTempInquiryByEmail(email: string): Promise<TempInquiry | undefined> {
+    const [temp] = await db.select().from(tempInquiries)
+      .where(eq(tempInquiries.email, email))
+      .orderBy(desc(tempInquiries.createdAt));
+    return temp;
+  }
+
+  async updateTempInquiry(id: number, data: Partial<TempInquiry>): Promise<TempInquiry | undefined> {
+    const [updated] = await db.update(tempInquiries).set(data).where(eq(tempInquiries.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTempInquiry(id: number): Promise<void> {
+    await db.delete(tempInquiries).where(eq(tempInquiries.id, id));
+  }
+
+  async deleteExpiredTempInquiries(): Promise<void> {
+    await db.delete(tempInquiries).where(and(lt(tempInquiries.otpExpires, new Date()), eq(tempInquiries.verified, false)));
   }
 }
 

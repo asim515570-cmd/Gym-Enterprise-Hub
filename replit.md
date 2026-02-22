@@ -4,6 +4,19 @@
 Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
+- 2026-02-22: Added secure inquiry form with OTP email verification and Google reCAPTCHA v2
+  - tempInquiries table for temporary OTP-based inquiry flow
+  - POST /api/inquiry (reCAPTCHA + form validation + OTP email)
+  - POST /api/inquiry/verify-otp (6-digit code verification, 5 attempts max)
+  - POST /api/inquiry/resend-otp (60s cooldown, 3 max resends)
+  - GET /api/recaptcha-site-key (public endpoint for frontend)
+  - Inquiry page: multi-field form with reCAPTCHA widget, OTP digit inputs, success animation
+  - Rate limiting: 10 inquiries per hour per IP
+  - OTP expires after 10 minutes, auto-cleanup every 15 minutes
+  - Verified inquiries saved to leads table, admin email notification sent
+  - Admin "Leads" tab renamed to "Inquiries"
+  - "Inquiry" link added to navbar
+  - Email templates: OTP verification email, verified inquiry admin notification
 - 2026-02-21: Added e-commerce shop with cart system and order management
   - shopOrders table with products (JSON), payment details, screenshot upload, status tracking
   - Cart system using localStorage with CartProvider context (persistent across sessions)

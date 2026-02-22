@@ -21,6 +21,7 @@ import AIAgent from "@/pages/AIAgent";
 import Admission from "@/pages/Admission";
 import Admin from "@/pages/Admin";
 import PaymentInstructions from "@/pages/PaymentInstructions";
+import Inquiry from "@/pages/Inquiry";
 import { AuthProvider } from "@/lib/auth";
 import { CartProvider } from "@/lib/cart";
 
@@ -50,6 +51,7 @@ function Router() {
           <Route path="/admission" component={Admission} />
           <Route path="/admin" component={Admin} />
           <Route path="/payment" component={PaymentInstructions} />
+          <Route path="/inquiry" component={Inquiry} />
           <Route component={NotFound} />
         </Switch>
       </main>

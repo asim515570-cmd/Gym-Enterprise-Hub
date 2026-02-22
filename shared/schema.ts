@@ -218,6 +218,28 @@ export const shopOrders = pgTable("shop_orders", {
 
 export const insertShopOrderSchema = createInsertSchema(shopOrders).omit({ id: true, createdAt: true, status: true, adminNote: true });
 
+export const tempInquiries = pgTable("temp_inquiries", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  age: integer("age"),
+  weight: decimal("weight", { precision: 5, scale: 1 }),
+  goal: text("goal").notNull(),
+  service: text("service").notNull(),
+  preferredTime: text("preferred_time").notNull(),
+  otpCode: text("otp_code").notNull(),
+  otpExpires: timestamp("otp_expires").notNull(),
+  otpAttempts: integer("otp_attempts").default(0),
+  resendCount: integer("resend_count").default(0),
+  lastResendAt: timestamp("last_resend_at"),
+  verified: boolean("verified").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTempInquirySchema = createInsertSchema(tempInquiries).omit({ id: true, createdAt: true, verified: true, otpAttempts: true, resendCount: true, lastResendAt: true });
+export const inquiryFormSchema = insertTempInquirySchema.omit({ otpCode: true, otpExpires: true });
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Trainer = typeof trainers.$inferSelect;
@@ -252,5 +274,7 @@ export type Lead = typeof leads.$inferSelect;
 export type InsertLead = z.infer<typeof insertLeadSchema>;
 export type ShopOrder = typeof shopOrders.$inferSelect;
 export type InsertShopOrder = z.infer<typeof insertShopOrderSchema>;
+export type TempInquiry = typeof tempInquiries.$inferSelect;
+export type InsertTempInquiry = z.infer<typeof insertTempInquirySchema>;
 
 export * from "./models/chat";

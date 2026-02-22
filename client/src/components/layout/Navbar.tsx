@@ -19,6 +19,7 @@ export default function Navbar() {
     { href: "/trainers", label: "Trainers" },
     { href: "/pricing", label: "Pricing" },
     { href: "/shop", label: "Shop" },
+    { href: "/inquiry", label: "Inquiry" },
     { href: "/contact", label: "Contact" },
     { href: "/ai-agent", label: "AI Agent" },
   ];

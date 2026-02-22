@@ -265,6 +265,78 @@ export async function sendNewLeadNotification(
   }
 }
 
+export async function sendOtpEmail(
+  email: string,
+  data: { name: string; otpCode: string }
+) {
+  const subject = "Verify Your Inquiry - Elite Power Gym";
+  const html = emailWrapper(`
+    <div style="text-align:center;margin-bottom:25px;">
+      <h2 style="font-family:'Oswald',Arial,sans-serif;color:#1f2937;margin:0 0 10px;font-size:22px;">Verify Your Inquiry</h2>
+      <p style="color:#4b5563;margin:0;font-size:14px;line-height:1.6;">Hello <strong>${data.name}</strong>, use the code below to verify your inquiry.</p>
+    </div>
+    <div style="text-align:center;margin:30px 0;">
+      <div style="display:inline-block;background-color:#f0f9ff;border:2px solid #3B82F6;border-radius:12px;padding:20px 40px;">
+        <span style="font-family:'Oswald',monospace;font-size:36px;font-weight:700;color:#1d4ed8;letter-spacing:8px;">${data.otpCode}</span>
+      </div>
+    </div>
+    <p style="color:#6b7280;text-align:center;font-size:13px;margin:20px 0 0;">This code will expire in <strong>10 minutes</strong>.</p>
+    <p style="color:#9ca3af;text-align:center;font-size:12px;margin:10px 0 0;">If you did not submit this form, please ignore this email.</p>
+  `);
+
+  try {
+    console.log(`[Email] Sending OTP to ${email}`);
+    await transporter.sendMail({
+      from: `"Elite Power Gym" <${process.env.SMTP_EMAIL}>`,
+      to: email,
+      subject,
+      html,
+    });
+    console.log(`[Email] OTP sent successfully to ${email}`);
+  } catch (error: any) {
+    console.error(`[Email] Failed to send OTP:`, error.message);
+    throw error;
+  }
+}
+
+export async function sendVerifiedInquiryNotification(
+  adminEmail: string,
+  data: { name: string; email: string; phone: string; age?: number; weight?: string; goal: string; service: string; preferredTime: string }
+) {
+  const subject = "New Verified Inquiry Received - Elite Power Gym";
+  const html = emailWrapper(`
+    <h2 style="font-family:'Oswald',Arial,sans-serif;color:#1f2937;margin:0 0 20px;font-size:22px;">New Verified Inquiry</h2>
+    <p style="color:#4b5563;margin:0 0 5px;line-height:1.6;">A new inquiry has been verified via email OTP.</p>
+    <div style="display:inline-block;background-color:#d1fae5;color:#065f46;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;margin-bottom:20px;">Email Verified</div>
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;border-radius:8px;padding:20px;margin-bottom:20px;">
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Name</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.name}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Email</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.email}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Phone</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.phone}</td></tr>
+      ${data.age ? `<tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Age</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.age}</td></tr>` : ""}
+      ${data.weight ? `<tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Weight</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.weight} kg</td></tr>` : ""}
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Goal</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.goal}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Service</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.service}</td></tr>
+      <tr><td style="padding:8px 12px;color:#6b7280;font-size:14px;">Preferred Time</td><td style="padding:8px 12px;color:#1f2937;font-weight:600;font-size:14px;">${data.preferredTime}</td></tr>
+    </table>
+    <div style="text-align:center;margin-top:25px;">
+      <a href="${getAppUrl()}/admin" style="display:inline-block;background-color:#3B82F6;color:#ffffff;padding:12px 30px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">View in Admin Panel</a>
+    </div>
+  `);
+
+  try {
+    console.log(`[Email] Sending verified inquiry notification to ${adminEmail}`);
+    await transporter.sendMail({
+      from: `"Elite Power Gym" <${process.env.SMTP_EMAIL}>`,
+      to: adminEmail,
+      subject,
+      html,
+    });
+    console.log(`[Email] Verified inquiry notification sent to ${adminEmail}`);
+  } catch (error: any) {
+    console.error(`[Email] Failed to send verified inquiry notification:`, error.message);
+  }
+}
+
 export async function sendPaymentRejectedEmail(
   userEmail: string,
   data: {

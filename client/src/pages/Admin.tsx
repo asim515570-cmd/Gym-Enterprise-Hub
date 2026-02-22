@@ -67,7 +67,7 @@ const tabs = [
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "trainers", label: "Trainers", icon: Dumbbell },
   { id: "memberships", label: "Memberships", icon: Crown },
-  { id: "leads", label: "Leads", icon: UserPlus },
+  { id: "leads", label: "Inquiries", icon: UserPlus },
   { id: "messages", label: "Messages", icon: MessageSquare },
 ];
 

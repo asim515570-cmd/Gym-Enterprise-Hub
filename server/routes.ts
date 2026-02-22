@@ -3,10 +3,10 @@ import { createServer, type Server } from "http";
 import passport from "passport";
 import { storage } from "./storage";
 import { setupAuth, hashPassword } from "./auth";
-import { insertUserSchema, loginSchema, insertContactMessageSchema, insertLeadSchema } from "@shared/schema";
+import { insertUserSchema, loginSchema, insertContactMessageSchema, insertLeadSchema, inquiryFormSchema } from "@shared/schema";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
-import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, sendNewMessageNotification, sendNewLeadNotification, verifyConnection } from "./emailService";
+import { sendPaymentSubmittedEmail, sendPaymentApprovedEmail, sendPaymentRejectedEmail, sendNewMessageNotification, sendNewLeadNotification, sendOtpEmail, sendVerifiedInquiryNotification, verifyConnection } from "./emailService";
 
 const emailRateLimit = new Map<number, number[]>();
 function checkEmailRateLimit(userId: number): boolean {
@@ -742,6 +742,210 @@ export async function registerRoutes(
     }
   });
 
+  // reCAPTCHA site key
+  app.get("/api/recaptcha-site-key", (_req, res) => {
+    res.json({ siteKey: process.env.RECAPTCHA_SITE_KEY || "" });
+  });
+
+  // Inquiry rate limiting
+  const inquiryRateLimit = new Map<string, number[]>();
+  function checkInquiryRateLimit(ip: string): boolean {
+    const now = Date.now();
+    const oneHourAgo = now - 60 * 60 * 1000;
+    const timestamps = (inquiryRateLimit.get(ip) || []).filter(t => t > oneHourAgo);
+    inquiryRateLimit.set(ip, timestamps);
+    if (timestamps.length >= 10) return false;
+    timestamps.push(now);
+    return true;
+  }
+
+  // Secure Inquiry with OTP
+  app.post("/api/inquiry", async (req, res) => {
+    try {
+      const ip = req.ip || req.socket.remoteAddress || "unknown";
+      if (!checkInquiryRateLimit(ip)) {
+        return res.status(429).json({ message: "Too many requests. Please try again later." });
+      }
+
+      const { recaptchaToken, ...formData } = req.body;
+      if (!recaptchaToken) {
+        return res.status(400).json({ message: "Verification failed. Please complete the reCAPTCHA." });
+      }
+
+      const recaptchaRes = await fetch("https://www.google.com/recaptcha/api/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `secret=${process.env.RECAPTCHA_SECRET_KEY}&response=${recaptchaToken}`,
+      });
+      const recaptchaData = await recaptchaRes.json();
+      if (!recaptchaData.success) {
+        return res.status(400).json({ message: "Verification failed. Please try again." });
+      }
+
+      if (formData.age != null) formData.age = Number(formData.age);
+      if (formData.weight != null) formData.weight = String(formData.weight);
+      const parsed = inquiryFormSchema.safeParse(formData);
+      if (!parsed.success) {
+        return res.status(400).json({ message: parsed.error.issues[0].message });
+      }
+
+      if (!/^\+?[0-9\s\-()]{7,20}$/.test(parsed.data.phone)) {
+        return res.status(400).json({ message: "Invalid phone number format" });
+      }
+
+      const existing = await storage.getTempInquiryByEmail(parsed.data.email);
+      if (existing && existing.verified) {
+        return res.status(400).json({ message: "This email has already been verified. Thank you!" });
+      }
+      if (existing) {
+        await storage.deleteTempInquiry(existing.id);
+      }
+
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+
+      await storage.createTempInquiry({
+        ...parsed.data,
+        otpCode,
+        otpExpires,
+      });
+
+      try {
+        await sendOtpEmail(parsed.data.email, { name: parsed.data.name, otpCode });
+      } catch (emailErr) {
+        console.error("[Inquiry] Failed to send OTP email:", emailErr);
+        return res.status(500).json({ message: "Failed to send verification email. Please try again." });
+      }
+
+      return res.status(200).json({ message: "Verification code sent to your email.", email: parsed.data.email });
+    } catch (err: any) {
+      console.error("Inquiry submission error:", err);
+      return res.status(500).json({ message: "Something went wrong. Please try again." });
+    }
+  });
+
+  app.post("/api/inquiry/verify-otp", async (req, res) => {
+    try {
+      const { email, otp } = req.body;
+      if (!email || !otp) {
+        return res.status(400).json({ message: "Email and verification code are required." });
+      }
+
+      const temp = await storage.getTempInquiryByEmail(email);
+      if (!temp) {
+        return res.status(404).json({ message: "No pending inquiry found. Please submit the form again." });
+      }
+
+      if (temp.verified) {
+        return res.status(400).json({ message: "This inquiry has already been verified." });
+      }
+
+      if ((temp.otpAttempts || 0) >= 5) {
+        return res.status(429).json({ message: "Too many attempts. Please submit a new inquiry." });
+      }
+
+      if (new Date() > new Date(temp.otpExpires)) {
+        return res.status(400).json({ message: "Verification code has expired. Please request a new one." });
+      }
+
+      if (temp.otpCode !== otp) {
+        await storage.updateTempInquiry(temp.id, { otpAttempts: (temp.otpAttempts || 0) + 1 });
+        const remaining = 5 - ((temp.otpAttempts || 0) + 1);
+        return res.status(400).json({ message: `Invalid verification code. ${remaining} attempt(s) remaining.` });
+      }
+
+      const lead = await storage.createLead({
+        name: temp.name,
+        phone: temp.phone,
+        email: temp.email,
+        age: temp.age || 0,
+        weight: temp.weight || "0",
+        goal: temp.goal,
+        service: temp.service,
+        preferredTime: temp.preferredTime,
+      });
+
+      await storage.deleteTempInquiry(temp.id);
+
+      try {
+        const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_EMAIL;
+        if (adminEmail) {
+          await sendVerifiedInquiryNotification(adminEmail, {
+            name: temp.name,
+            email: temp.email,
+            phone: temp.phone,
+            age: temp.age || undefined,
+            weight: temp.weight || undefined,
+            goal: temp.goal,
+            service: temp.service,
+            preferredTime: temp.preferredTime,
+          });
+        }
+      } catch (emailErr: any) {
+        console.error("[Inquiry] Admin notification error:", emailErr.message);
+      }
+
+      return res.status(200).json({ message: "Your inquiry has been verified and submitted successfully!", lead });
+    } catch (err: any) {
+      console.error("OTP verification error:", err);
+      return res.status(500).json({ message: "Something went wrong. Please try again." });
+    }
+  });
+
+  app.post("/api/inquiry/resend-otp", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        return res.status(400).json({ message: "Email is required." });
+      }
+
+      const temp = await storage.getTempInquiryByEmail(email);
+      if (!temp) {
+        return res.status(404).json({ message: "No pending inquiry found. Please submit the form again." });
+      }
+
+      if (temp.verified) {
+        return res.status(400).json({ message: "This inquiry has already been verified." });
+      }
+
+      if ((temp.resendCount || 0) >= 3) {
+        return res.status(429).json({ message: "Maximum resend limit reached. Please submit a new inquiry." });
+      }
+
+      if (temp.lastResendAt) {
+        const cooldown = 60 * 1000;
+        const timeSince = Date.now() - new Date(temp.lastResendAt).getTime();
+        if (timeSince < cooldown) {
+          const waitSeconds = Math.ceil((cooldown - timeSince) / 1000);
+          return res.status(429).json({ message: `Please wait ${waitSeconds} seconds before requesting a new code.` });
+        }
+      }
+
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+
+      await storage.updateTempInquiry(temp.id, {
+        otpCode,
+        otpExpires,
+        otpAttempts: 0,
+        resendCount: (temp.resendCount || 0) + 1,
+        lastResendAt: new Date(),
+      });
+
+      try {
+        await sendOtpEmail(email, { name: temp.name, otpCode });
+      } catch (emailErr) {
+        console.error("[Inquiry] Failed to resend OTP:", emailErr);
+        return res.status(500).json({ message: "Failed to resend verification email. Please try again." });
+      }
+
+      return res.status(200).json({ message: "A new verification code has been sent to your email." });
+    } catch (err: any) {
+      console.error("Resend OTP error:", err);
+      return res.status(500).json({ message: "Something went wrong. Please try again." });
+    }
+  });
+
   // Leads
   app.post("/api/leads", async (req, res) => {
     try {
@@ -923,6 +1127,14 @@ export async function registerRoutes(
       return res.status(500).json({ message: "Failed to update order" });
     }
   });
+
+  setInterval(async () => {
+    try {
+      await storage.deleteExpiredTempInquiries();
+    } catch (err) {
+      console.error("[Cleanup] Failed to delete expired temp inquiries:", err);
+    }
+  }, 15 * 60 * 1000);
 
   return httpServer;
 }
