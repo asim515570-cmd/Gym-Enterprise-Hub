@@ -29,6 +29,11 @@ declare global {
       profilePhotoUrl: string | null;
       phoneNumber: string | null;
       emailVerified: boolean | null;
+      otpCode: string | null;
+      otpExpires: Date | null;
+      otpAttempts: number | null;
+      otpResendCount: number | null;
+      otpLastResendAt: Date | null;
       admissionStatus: string | null;
       createdAt: Date | null;
     }

@@ -22,13 +22,14 @@ import Admission from "@/pages/Admission";
 import Admin from "@/pages/Admin";
 import PaymentInstructions from "@/pages/PaymentInstructions";
 import Inquiry from "@/pages/Inquiry";
+import VerifyEmail from "@/pages/VerifyEmail";
 import { AuthProvider } from "@/lib/auth";
 import { CartProvider } from "@/lib/cart";
 
 function Router() {
   const [location] = useLocation();
   
-  const isAuthPage = location === "/login" || location === "/register";
+  const isAuthPage = location === "/login" || location === "/register" || location.startsWith("/verify-email");
   const isFullScreenPage = location === "/ai-agent";
 
   return (
@@ -52,6 +53,7 @@ function Router() {
           <Route path="/admin" component={Admin} />
           <Route path="/payment" component={PaymentInstructions} />
           <Route path="/inquiry" component={Inquiry} />
+          <Route path="/verify-email" component={VerifyEmail} />
           <Route component={NotFound} />
         </Switch>
       </main>

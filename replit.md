@@ -4,19 +4,20 @@
 Enterprise-level gym website for "ELITE POWER GYM" featuring membership management with admission system, class scheduling, trainer profiles with session booking, pricing tiers, user authentication, an e-commerce shop, admin panel, and an AI fitness assistant chatbot. Built with a light premium aesthetic using soft blue primary color, white backgrounds, and rounded corners.
 
 ## Recent Changes
-- 2026-02-22: Added secure inquiry form with OTP email verification and Google reCAPTCHA v2
-  - tempInquiries table for temporary OTP-based inquiry flow
-  - POST /api/inquiry (reCAPTCHA + form validation + OTP email)
-  - POST /api/inquiry/verify-otp (6-digit code verification, 5 attempts max)
-  - POST /api/inquiry/resend-otp (60s cooldown, 3 max resends)
-  - GET /api/recaptcha-site-key (public endpoint for frontend)
-  - Inquiry page: multi-field form with reCAPTCHA widget, OTP digit inputs, success animation
-  - Rate limiting: 10 inquiries per hour per IP
-  - OTP expires after 10 minutes, auto-cleanup every 15 minutes
-  - Verified inquiries saved to leads table, admin email notification sent
+- 2026-02-22: Added Email OTP verification to user signup flow
+  - Users must verify email with 6-digit OTP before logging in
+  - POST /api/auth/verify-otp (6-digit code, 5 attempts max)
+  - POST /api/auth/resend-otp (60s cooldown, 3 max resends)
+  - Login blocked for unverified users (redirects to /verify-email)
+  - OTP fields added to users table (otpCode, otpExpires, otpAttempts, otpResendCount, otpLastResendAt)
+  - Register no longer auto-logs in; redirects to /verify-email page
+  - Verify success auto-logs in and redirects to /admission
+  - OTP email uses existing email templates (sendOtpEmail)
+  - Admin user pre-set as emailVerified=true
+- 2026-02-22: Simplified Inquiry page to simple lead form (removed OTP/reCAPTCHA)
+  - Inquiry page now submits directly to POST /api/leads
   - Admin "Leads" tab renamed to "Inquiries"
   - "Inquiry" link added to navbar
-  - Email templates: OTP verification email, verified inquiry admin notification
 - 2026-02-21: Added e-commerce shop with cart system and order management
   - shopOrders table with products (JSON), payment details, screenshot upload, status tracking
   - Cart system using localStorage with CartProvider context (persistent across sessions)

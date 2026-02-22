@@ -22,6 +22,11 @@ export const users = pgTable("users", {
   profilePhotoUrl: text("profile_photo_url"),
   phoneNumber: text("phone_number"),
   emailVerified: boolean("email_verified").default(false),
+  otpCode: text("otp_code"),
+  otpExpires: timestamp("otp_expires"),
+  otpAttempts: integer("otp_attempts").default(0),
+  otpResendCount: integer("otp_resend_count").default(0),
+  otpLastResendAt: timestamp("otp_last_resend_at"),
   admissionStatus: text("admission_status").default("incomplete"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -156,7 +161,7 @@ export const notificationLogs = pgTable("notification_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, membershipStatus: true, bmi: true, bmiCategory: true, admissionStatus: true, role: true, profilePhotoUrl: true, emailVerified: true });
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, membershipStatus: true, bmi: true, bmiCategory: true, admissionStatus: true, role: true, profilePhotoUrl: true, emailVerified: true, otpCode: true, otpExpires: true, otpAttempts: true, otpResendCount: true, otpLastResendAt: true });
 export const loginSchema = z.object({ email: z.string().email(), password: z.string().min(6) });
 export const insertTrainerSchema = createInsertSchema(trainers).omit({ id: true });
 export const insertClassSchema = createInsertSchema(classes).omit({ id: true });

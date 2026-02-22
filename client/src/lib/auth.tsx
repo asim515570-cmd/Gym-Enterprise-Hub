@@ -70,11 +70,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const loginMutation = useMutation({
-    mutationFn: ({ email, password }: { email: string; password: string }) =>
-      apiRequest("/api/auth/login", {
+    mutationFn: async ({ email, password }: { email: string; password: string }) => {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
-      }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.requiresVerification) {
+          throw Object.assign(new Error(data.message), { requiresVerification: true, email: data.email });
+        }
+        throw new Error(data.message || "Login failed");
+      }
+      return data;
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(["auth"], data);
       setLocation("/dashboard");
@@ -88,8 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify(data),
       }),
     onSuccess: (data) => {
-      queryClient.setQueryData(["auth"], data);
-      setLocation("/admission");
+      if (data.requiresVerification) {
+        setLocation(`/verify-email?email=${encodeURIComponent(data.email)}`);
+      } else {
+        queryClient.setQueryData(["auth"], data);
+        setLocation("/admission");
+      }
     },
   });
 
@@ -105,6 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await loginMutation.mutateAsync({ email, password });
     } catch (err: any) {
+      if (err.requiresVerification && err.email) {
+        toast({ title: "Email Not Verified", description: "Please verify your email to continue." });
+        setLocation(`/verify-email?email=${encodeURIComponent(err.email)}`);
+        return;
+      }
       toast({ title: "Login Failed", description: err.message, variant: "destructive" });
       throw err;
     }
