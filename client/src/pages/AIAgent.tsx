@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bot, Send, Plus, Trash2, Loader2, User, Sparkles, Copy, Check, MessageSquare, PanelLeftClose, PanelLeft } from "lucide-react";
+import { Bot, Send, Plus, Trash2, Loader2, User, Sparkles, Copy, Check, MessageSquare, PanelLeftClose, PanelLeft, LogIn } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useAuth } from "@/lib/auth";
+import { Link } from "wouter";
 
 interface Message {
   id: number;
@@ -153,6 +155,7 @@ function MessageBubble({ msg }: { msg: Message }) {
 }
 
 export default function AIAgent() {
+  const { user, isLoading: authLoading } = useAuth();
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
   const [input, setInput] = useState("");
   const [streamingContent, setStreamingContent] = useState("");
@@ -164,13 +167,14 @@ export default function AIAgent() {
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
     queryKey: ["/api/conversations"],
-    queryFn: () => fetch("/api/conversations").then(r => r.json()),
+    queryFn: () => fetch("/api/conversations", { credentials: "include" }).then(r => r.json()),
+    enabled: !!user,
   });
 
   const { data: activeConversation } = useQuery<Conversation>({
     queryKey: ["/api/conversations", activeConversationId],
-    queryFn: () => fetch(`/api/conversations/${activeConversationId}`).then(r => r.json()),
-    enabled: !!activeConversationId,
+    queryFn: () => fetch(`/api/conversations/${activeConversationId}`, { credentials: "include" }).then(r => r.json()),
+    enabled: !!activeConversationId && !!user,
   });
 
   const messages = activeConversation?.messages || [];
@@ -184,6 +188,7 @@ export default function AIAgent() {
       fetch("/api/conversations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ title: "New Chat" }),
       }).then(r => r.json()),
     onSuccess: (data: Conversation) => {
@@ -194,7 +199,7 @@ export default function AIAgent() {
 
   const deleteConversation = useMutation({
     mutationFn: (id: number) =>
-      fetch(`/api/conversations/${id}`, { method: "DELETE" }),
+      fetch(`/api/conversations/${id}`, { method: "DELETE", credentials: "include" }),
     onSuccess: (_data, deletedId) => {
       queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
       if (activeConversationId === deletedId) {
@@ -202,6 +207,37 @@ export default function AIAgent() {
       }
     },
   });
+
+  if (authLoading) {
+    return (
+      <div className="pt-20 h-screen flex items-center justify-center bg-gray-50">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-gray-500 text-sm">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="pt-20 h-screen flex items-center justify-center bg-gray-50">
+        <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-8 max-w-md w-full text-center">
+          <div className="h-16 w-16 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center mb-6 mx-auto">
+            <Bot className="h-8 w-8 text-primary" />
+          </div>
+          <h2 className="text-2xl font-heading font-bold text-gray-900 mb-2" data-testid="text-login-required">Please log in to use the AI Assistant.</h2>
+          <p className="text-gray-500 mb-6 text-sm">Sign in to your Elite Power Gym account to start chatting with our AI fitness coach.</p>
+          <Link href="/login">
+            <Button className="gap-2 h-11 px-6 uppercase font-bold tracking-wider text-xs" data-testid="button-login-redirect">
+              <LogIn className="h-4 w-4" />
+              Log In
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   async function sendMessage() {
     if (!input.trim() || isStreaming) return;
@@ -212,6 +248,7 @@ export default function AIAgent() {
       const res = await fetch("/api/conversations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ title: input.slice(0, 50) }),
       });
       if (!res.ok) return;
@@ -244,6 +281,7 @@ export default function AIAgent() {
       const res = await fetch(`/api/conversations/${convId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ content: userMessage }),
       });
 
