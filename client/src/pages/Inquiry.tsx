@@ -25,8 +25,19 @@ export default function Inquiry() {
   const submitMutation = useMutation({
     mutationFn: async () => {
       const body: any = { ...formData };
-      if (body.age) body.age = Number(body.age);
-      if (body.weight) body.weight = String(body.weight);
+      if (body.age && body.age !== "") {
+        body.age = Number(body.age);
+      } else {
+        delete body.age;
+      }
+      if (body.weight && body.weight !== "") {
+        body.weight = String(body.weight);
+      } else {
+        delete body.weight;
+      }
+      if (!body.goal) delete body.goal;
+      if (!body.service) delete body.service;
+      if (!body.preferredTime) delete body.preferredTime;
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
