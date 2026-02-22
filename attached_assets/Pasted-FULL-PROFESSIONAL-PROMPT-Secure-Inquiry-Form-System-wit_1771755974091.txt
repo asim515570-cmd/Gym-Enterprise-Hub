@@ -1,0 +1,386 @@
+FULL PROFESSIONAL PROMPT
+Secure Inquiry Form System with OTP + reCAPTCHA
+Elite Power Gym – Production Ready
+🎯 OBJECTIVE
+
+Build a secure, production-ready inquiry form system that:
+
+Prevents spam using Google reCAPTCHA
+
+Verifies user email using 6-digit OTP
+
+Saves inquiry only after verification
+
+Sends notification to admin
+
+Is secure, scalable, and professional
+
+No frontend-only validation.
+All security must be enforced in backend.
+
+🧱 SYSTEM OVERVIEW
+
+Final Flow:
+
+User fills inquiry form
+
+reCAPTCHA verification
+
+Backend validates data
+
+OTP generated and emailed
+
+Data stored temporarily
+
+User verifies OTP
+
+Data saved permanently
+
+Admin notified
+
+Temporary data deleted
+
+No OTP = No database save.
+
+1️⃣ INQUIRY FORM (FRONTEND)
+
+Fields:
+
+Full Name (required)
+
+Email (required)
+
+Phone (required)
+
+Age
+
+Weight
+
+Fitness Goal (dropdown)
+
+Service (dropdown)
+
+Preferred Time (dropdown)
+
+Add:
+
+✔ Google reCAPTCHA v2 or v3
+✔ Loading spinner
+✔ Disabled submit button while processing
+✔ Clean light professional UI
+
+2️⃣ GOOGLE reCAPTCHA INTEGRATION
+
+Frontend:
+
+Add reCAPTCHA widget
+
+Send token to backend with form data
+
+Backend:
+
+Verify token using Google API
+
+Reject request if verification fails
+
+If reCAPTCHA fails:
+Return error:
+“Verification failed. Please try again.”
+
+3️⃣ TEMPORARY STORAGE MODEL
+
+Create MongoDB collection:
+
+TempInquiry:
+
+name
+
+email
+
+phone
+
+age
+
+weight
+
+goal
+
+service
+
+preferredTime
+
+otpCode
+
+otpExpires
+
+otpAttempts (default 0)
+
+resendCount (default 0)
+
+createdAt
+
+Data must NOT appear in admin panel yet.
+
+4️⃣ OTP GENERATION RULES
+
+6-digit numeric code
+
+Random between 100000–999999
+
+Expires in 10 minutes
+
+Max 5 attempts
+
+Max 3 resend attempts
+
+60-second cooldown between resend
+
+Single-use only
+
+5️⃣ EMAIL DELIVERY SYSTEM
+
+Use Nodemailer.
+
+Subject:
+Verify Your Inquiry – Elite Power Gym
+
+Email Body:
+
+Hello [Name],
+
+Your verification code is:
+
+123456
+
+This code will expire in 10 minutes.
+
+Please enter this code to confirm your inquiry.
+
+If you did not submit this form, ignore this email.
+
+Elite Power Gym Team
+
+Professional HTML formatting required.
+
+6️⃣ SUBMIT INQUIRY ROUTE
+
+POST /api/inquiry
+
+Backend must:
+
+Validate inputs
+
+Validate reCAPTCHA
+
+Generate OTP
+
+Save temp inquiry
+
+Send OTP email
+
+Return success response
+
+Do NOT save to final Inquiry collection yet.
+
+7️⃣ OTP VERIFICATION ROUTE
+
+POST /api/inquiry/verify-otp
+
+Logic:
+
+Find temp inquiry by email
+
+Check:
+
+OTP matches
+
+OTP not expired
+
+Attempts < 5
+
+If valid:
+
+Save to final Inquiry collection
+
+Send admin notification email
+
+Delete temp record
+
+If invalid:
+
+Increase otpAttempts
+
+Block if too many attempts
+
+Return secure generic messages.
+
+8️⃣ RESEND OTP ROUTE
+
+POST /api/inquiry/resend-otp
+
+Rules:
+
+Only allow if not verified
+
+Cooldown: 60 seconds
+
+Maximum 3 resends
+
+Generate new OTP
+
+Update expiry
+
+Send email again
+
+9️⃣ FINAL INQUIRY MODEL
+
+Inquiry:
+
+name
+
+email
+
+phone
+
+age
+
+weight
+
+goal
+
+service
+
+preferredTime
+
+createdAt
+
+Only verified inquiries are stored here.
+
+🔟 ADMIN DASHBOARD
+
+Create:
+
+Admin → Inquiries
+
+Features:
+
+View all verified inquiries
+
+Sort by date
+
+Mark as contacted
+
+Delete inquiry
+
+Search by name/email
+
+Filter by service
+
+Unverified submissions must never appear.
+
+1️⃣1️⃣ ADMIN EMAIL NOTIFICATION
+
+After OTP verified:
+
+Send email to admin:
+
+Subject:
+New Verified Inquiry Received
+
+Include:
+
+Name
+
+Phone
+
+Email
+
+Goal
+
+Service
+
+Preferred Time
+
+1️⃣2️⃣ SECURITY REQUIREMENTS
+
+Validate all inputs
+
+Rate limit API routes
+
+Protect against brute force
+
+Never expose OTP in API response
+
+Store environment variables securely
+
+Add logging for suspicious activity
+
+Delete expired temp records automatically
+
+1️⃣3️⃣ FRONTEND OTP PAGE
+
+Create clean page:
+
+/verify-inquiry
+
+Must include:
+
+6-digit input
+
+Submit button
+
+Resend button
+
+Countdown timer
+
+Error messages
+
+Success animation
+
+Mobile responsive
+
+Professional design
+
+1️⃣4️⃣ ERROR HANDLING
+
+System must:
+
+Not crash if email fails
+
+Log backend errors
+
+Return safe user-friendly messages
+
+Handle expired OTP properly
+
+Handle duplicate email attempts
+
+1️⃣5️⃣ PRODUCTION CHECKLIST
+
+Before deployment:
+
+✔ reCAPTCHA tested
+✔ OTP expiry tested
+✔ Resend limit tested
+✔ Rate limiting tested
+✔ Email delivery tested
+✔ Admin dashboard tested
+✔ Temp data auto-cleanup tested
+
+System must be stable and secure.
+
+FINAL EXPECTED FLOW
+
+User fills form
+→ reCAPTCHA verified
+→ OTP sent
+→ User enters OTP
+→ Inquiry saved
+→ Admin notified
+→ User sees success message
+
+Spam prevented.
+Fake submissions blocked.
+System professional.
+
+This is full start-to-end production-level structure.
